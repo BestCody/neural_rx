@@ -1,13 +1,14 @@
 """Collect every number the paper states from the result files, and check the paper's text against them.
 
-    python scripts/nrx_paper_numbers.py                          # writes paper/numbers.json
-    python scripts/nrx_paper_numbers.py --check paper/main.tex   # also lists decimal numbers in the text that do not
-                                                                 # round from a collected value
+    python scripts/nrx_paper_numbers.py                               # writes paper_ieee/numbers.json
+    python scripts/nrx_paper_numbers.py --check paper_ieee/main.tex   # also lists decimal numbers in the text that
+                                                                      # do not round from a collected value
 
-Sources: experiments/20261118_test_evaluation (proposed NRX with and without its memory, retrained Large NRX),
+Sources: experiments/20261118_test_evaluation (proposed NRX with and without its memory, the Large NRX retrained with
+2, 3, and 8 iterations),
 experiments/20261104_tbler_sweep and 20261112_early_retransmission (released Large NRX and classical receivers on
 the same sequences, without and with power control), experiments/20261114_tensorrt_latency,
-experiments/20261118_network_decisions, experiments/20261118_further_datasets, and the training runs
+experiments/20261118_further_datasets, and the training runs
 experiments/20261117_neural_rx_training and experiments/20261118_no_teacher_training.
 """
 import argparse
@@ -21,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SWEEP = ROOT/"experiments/20261104_tbler_sweep/results"
 TRAINED = ROOT/"experiments/20261118_test_evaluation/results"
 TENSORRT = ROOT/"experiments/20261114_tensorrt_latency/results"
-NETWORK = ROOT/"experiments/20261118_network_decisions/results"
 FURTHER = ROOT/"experiments/20261118_further_datasets/results"
 CORE = ("natural_umi", "controlled_topology_change", "schedule_gap_reentry")
 START = 16
@@ -39,13 +39,19 @@ def required_snr():
     for setting, rows in table.items():
         gains[setting] = {c: {
             "lead_over_retrained_db": difference(r["neural_rx_k2_trained"], r["pilot_memory"]),
-            "lead_over_three_iterations_db": difference(r["frozen_cold_k3"], r["pilot_memory"]),
-            "behind_eight_iterations_db": difference(r["pilot_memory"], r["frozen_cold_k8"]),
+            "lead_over_three_iterations_db": difference(r["neural_rx_k3_trained"], r["pilot_memory"]),
+            "behind_eight_iterations_db": difference(r["pilot_memory"], r["neural_rx_k8_trained"]),
+            "behind_released_eight_iterations_db": difference(r["pilot_memory"], r["frozen_cold_k8"]),
             "memory_gain_db": difference(r["pilot_memory_emptied"], r["pilot_memory"]),
             "no_memory_lead_over_retrained_db": difference(r["neural_rx_k2_trained"], r["pilot_memory_emptied"]),
+            # the released Large NRX against the same network retrained on our sequences, per number of iterations
             "retraining_gain_db": difference(r["frozen_cold_k2"], r["neural_rx_k2_trained"]),
-            "iteration_cut_db": difference(r["frozen_cold_k2"], r["frozen_cold_k8"]),
-            "retrained_behind_eight_iterations_db": difference(r["neural_rx_k2_trained"], r["frozen_cold_k8"]),
+            "retraining_gain_three_iterations_db": difference(r["frozen_cold_k3"], r["neural_rx_k3_trained"]),
+            "retraining_gain_eight_iterations_db": difference(r["frozen_cold_k8"], r["neural_rx_k8_trained"]),
+            # cutting the retrained Large NRX from eight to two iterations, and the share of it the proposed NRX recovers
+            "iteration_cut_db": difference(r["neural_rx_k2_trained"], r["neural_rx_k8_trained"]),
+            "share_of_cut_recovered": (difference(r["neural_rx_k2_trained"], r["pilot_memory"])
+                                       / difference(r["neural_rx_k2_trained"], r["neural_rx_k8_trained"])),
         } for c, r in rows.items()}
     blocks = {setting: {c: summary[setting][c]["blocks"] for c in CORE} for setting in summary}
     return table, gains, blocks
@@ -86,7 +92,10 @@ def training():
     one, two = best("20261117_neural_rx_training"), best("20261118_no_teacher_training")
     first = json.loads((ROOT/"experiments/20261117_neural_rx_training/inputs/training_recipe.json").read_text())
     recipe = json.loads((ROOT/"experiments/20261118_no_teacher_training/inputs/resolved_recipe.json").read_text())
+    eight = json.loads((ROOT/"experiments/20261128_large_nrx_training/results/nrx_large/finished.json").read_text())
     return {"retrained_updates": one["update"], "retrained_development_tbler_percent": 100*one["core_tbler"],
+            "retrained_eight_iterations_updates": eight["update"],
+            "retrained_eight_iterations_development_tbler_percent": 100*eight["core_tbler"],
             "proposed_updates": two["update"], "proposed_development_tbler_percent": 100*two["core_tbler"],
             "learning_rate": recipe["learning_rate"], "channel_loss_weight": recipe["channel_loss_weight"],
             "teacher_weight_first_stage": first["distillation_weight"],
@@ -94,36 +103,17 @@ def training():
             "sequences_per_update": recipe["effective_examples"]}
 
 
-def network():
-    """Fallback after a CRC failure and the early-retransmission controller (experiments/20261118_network_decisions)."""
-    fallback = json.loads((NETWORK/"fallback.json").read_text())
-    controller = json.loads((NETWORK/"controller.json").read_text())
-    compare = json.loads((NETWORK/"compare_receivers.json").read_text())   # proposed vs stateless, no memory state
-    step = controller["step_by_step"]["CRC history and receiver evidence, budget of the rule"]
-    single = controller["single_check"]
-    return {"fallback": {setting: {c: {"kbest_gain_db": r["fallback_gain_db"]["baseline_lmmse_kbest"],
-                                       "unfixable_share": r["unfixable_share_of_failures"],
-                                       "after_failure_share": r["failures_after_failure_of_same_ue"]}
-                                   for c, r in rows.items()} for setting, rows in fallback.items()},
-            "controller": {"rule_caught": controller["rule"]["caught"], "rule_false_alarm": controller["rule"]["false_alarm"],
-                           "caught": step["caught"], "false_alarm": step["false_alarm"],
-                           "caught_first_failures": step["caught_first_failures"],
-                           "caught_at_check_1_of_caught": step["caught_at"]["check 1"]/step["caught"],
-                           "single_check_caught": {name: value["caught"] for name, value in single.items()},
-                           "test_ue_tbs": controller["test"]["ue_tbs"], "test_failures": controller["test"]["failures"]},
-            "receivers": {name: {key: r[key] for key in ("caught_share", "rule_caught_share", "failures_per_100",
-                                                         "late_per_100", "false_alarm_share")}
-                          for name, r in compare["receivers"].items()}}
-
-
 def further():
     """TBLER at a fixed SNR per condition on two further datasets (experiments/20261118_further_datasets): the proposed
-    NRX, the same with the memory emptied, and the Large NRX with eight iterations."""
-    methods = {"proposed": "candidate_persistent", "no_memory": "candidate_reset", "large_k8": "frozen_cold_k8"}
+    NRX, the same with the memory emptied, the released Large NRX with eight iterations, and the Large NRX retrained with
+    eight iterations (evaluate_retrained.py, same episodes)."""
+    methods = {"proposed": "candidate_persistent", "no_memory": "candidate_reset", "released_k8": "frozen_cold_k8"}
     report = {}
     for dataset in ("v2", "seed86"):
         result = json.loads((FURTHER/dataset/"results.json").read_text())
         data = np.load(FURTHER/dataset/"errors.npz")
+        retrained = np.load(FURTHER/f"{dataset}_retrained_k8"/"errors.npz")
+        assert np.array_equal(retrained["episode_fingerprint"], data["episode_fingerprint"]), dataset
         names = json.loads((FURTHER/dataset/"protocol.json").read_text())["condition_order"][:data["active"].shape[0]]
         rows = {}
         for c, name in enumerate(names):
@@ -132,6 +122,7 @@ def further():
                           for key, m in methods.items()}
             for key, m in methods.items():
                 assert abs(rows[name][key]-result["rates"][m][c][0]) < 1e-12, (dataset, name, key)
+            rows[name]["large_k8"] = float((retrained["errors_frozen_cold_k8"][c, 0, :, START:] & mask).sum()/mask.sum())
         report[dataset] = rows
     cases = [row for rows in report.values() for row in rows.values()]
     report["cases"] = len(cases)
@@ -187,7 +178,7 @@ def collect():
     cells, antennas, neighbors = 132*3, 4, 2*(2*settings["neighbor_radius"]+1)     # per DMRS symbol at 132 PRBs
     entries = settings["history_tbs"]-settings["fit_tbs"]
     return {"required_snr_db": table, "gains": gains, "blocks": blocks, "doppler": doppler(), "latency": latency(),
-            "training": training(), "network": network(), "further_datasets": further(), "classical": classical(),
+            "training": training(), "further_datasets": further(), "classical": classical(),
             "phase_jumps": phase_jumps(),
             "weights": {"large_nrx_two_iterations": export["large_k2"], "large_nrx_three_iterations": export["large_k3"],
                         "large_nrx_eight_iterations": export["large_k8"], "proposed": export["large_k2"]},
@@ -235,7 +226,7 @@ def check(tex, numbers, allowed):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=ROOT/"paper/numbers.json")
+    parser.add_argument("--output", type=Path, default=ROOT/"paper_ieee/numbers.json")
     parser.add_argument("--check", type=Path)
     parser.add_argument("--allowed", nargs="*", default=[])
     args = parser.parse_args()

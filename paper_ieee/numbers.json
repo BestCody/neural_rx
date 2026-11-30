@@ -5,6 +5,8 @@
     "pilot_memory": 7.047438632763773,
     "pilot_memory_emptied": 7.750637760349671,
     "neural_rx_k2_trained": 7.556350510297752,
+    "neural_rx_k8_trained": 6.801381956696748,
+    "neural_rx_k3_trained": 7.2202614196419885,
     "frozen_cold_k2": 8.068739377118629,
     "frozen_cold_k3": 7.332697691796511,
     "frozen_cold_k8": 6.851275509819101,
@@ -16,6 +18,8 @@
     "pilot_memory": 7.018160902523352,
     "pilot_memory_emptied": 7.715088937758486,
     "neural_rx_k2_trained": 7.630935310644479,
+    "neural_rx_k8_trained": 6.559317518127774,
+    "neural_rx_k3_trained": 7.2074967189824255,
     "frozen_cold_k2": 8.087889967174686,
     "frozen_cold_k3": 7.495671010802695,
     "frozen_cold_k8": 6.891526906421803,
@@ -27,6 +31,8 @@
     "pilot_memory": 8.12396797825663,
     "pilot_memory_emptied": 8.89975085712011,
     "neural_rx_k2_trained": 8.929282186613625,
+    "neural_rx_k8_trained": 7.3603806188581755,
+    "neural_rx_k3_trained": 8.39545324729807,
     "frozen_cold_k2": 9.57688371662223,
     "frozen_cold_k3": 8.854535062121975,
     "frozen_cold_k8": 7.954556991661783,
@@ -40,6 +46,8 @@
     "pilot_memory": 1.7361755493204074,
     "pilot_memory_emptied": 2.542230032761659,
     "neural_rx_k2_trained": 2.4525815573929823,
+    "neural_rx_k8_trained": 1.7323785527631792,
+    "neural_rx_k3_trained": 2.163851092581713,
     "frozen_cold_k2": 2.63,
     "frozen_cold_k3": 2.25,
     "frozen_cold_k8": 1.77,
@@ -51,6 +59,8 @@
     "pilot_memory": 2.163116178927329,
     "pilot_memory_emptied": 2.896918672965402,
     "neural_rx_k2_trained": 2.7705276292252394,
+    "neural_rx_k8_trained": 2.0764503062076853,
+    "neural_rx_k3_trained": 2.530510205112463,
     "frozen_cold_k2": 3.02,
     "frozen_cold_k3": 2.6,
     "frozen_cold_k8": 2.1,
@@ -62,6 +72,8 @@
     "pilot_memory": 2.479894853591706,
     "pilot_memory_emptied": 3.1077497414944912,
     "neural_rx_k2_trained": 2.988123786813497,
+    "neural_rx_k8_trained": 2.201957351408121,
+    "neural_rx_k3_trained": 2.7473385560541295,
     "frozen_cold_k2": 3.27,
     "frozen_cold_k3": 2.84,
     "frozen_cold_k8": 2.31,
@@ -75,65 +87,83 @@
   "no_power_control": {
    "natural_umi": {
     "lead_over_retrained_db": 0.51,
-    "lead_over_three_iterations_db": 0.28,
-    "behind_eight_iterations_db": 0.2,
+    "lead_over_three_iterations_db": 0.17,
+    "behind_eight_iterations_db": 0.25,
+    "behind_released_eight_iterations_db": 0.2,
     "memory_gain_db": 0.7,
     "no_memory_lead_over_retrained_db": -0.19,
     "retraining_gain_db": 0.51,
-    "iteration_cut_db": 1.22,
-    "retrained_behind_eight_iterations_db": 0.71
+    "retraining_gain_three_iterations_db": 0.11,
+    "retraining_gain_eight_iterations_db": 0.05,
+    "iteration_cut_db": 0.76,
+    "share_of_cut_recovered": 0.6710526315789473
    },
    "controlled_topology_change": {
     "lead_over_retrained_db": 0.61,
-    "lead_over_three_iterations_db": 0.48,
-    "behind_eight_iterations_db": 0.13,
+    "lead_over_three_iterations_db": 0.19,
+    "behind_eight_iterations_db": 0.46,
+    "behind_released_eight_iterations_db": 0.13,
     "memory_gain_db": 0.7,
     "no_memory_lead_over_retrained_db": -0.09,
     "retraining_gain_db": 0.46,
-    "iteration_cut_db": 1.2,
-    "retrained_behind_eight_iterations_db": 0.74
+    "retraining_gain_three_iterations_db": 0.29,
+    "retraining_gain_eight_iterations_db": 0.33,
+    "iteration_cut_db": 1.07,
+    "share_of_cut_recovered": 0.5700934579439252
    },
    "schedule_gap_reentry": {
     "lead_over_retrained_db": 0.81,
-    "lead_over_three_iterations_db": 0.73,
-    "behind_eight_iterations_db": 0.17,
+    "lead_over_three_iterations_db": 0.28,
+    "behind_eight_iterations_db": 0.76,
+    "behind_released_eight_iterations_db": 0.17,
     "memory_gain_db": 0.78,
     "no_memory_lead_over_retrained_db": 0.03,
     "retraining_gain_db": 0.65,
-    "iteration_cut_db": 1.63,
-    "retrained_behind_eight_iterations_db": 0.98
+    "retraining_gain_three_iterations_db": 0.45,
+    "retraining_gain_eight_iterations_db": 0.59,
+    "iteration_cut_db": 1.57,
+    "share_of_cut_recovered": 0.5159235668789809
    }
   },
   "power_control": {
    "natural_umi": {
     "lead_over_retrained_db": 0.71,
-    "lead_over_three_iterations_db": 0.51,
-    "behind_eight_iterations_db": -0.03,
+    "lead_over_three_iterations_db": 0.42,
+    "behind_eight_iterations_db": 0.01,
+    "behind_released_eight_iterations_db": -0.03,
     "memory_gain_db": 0.8,
     "no_memory_lead_over_retrained_db": -0.09,
     "retraining_gain_db": 0.18,
-    "iteration_cut_db": 0.86,
-    "retrained_behind_eight_iterations_db": 0.68
+    "retraining_gain_three_iterations_db": 0.09,
+    "retraining_gain_eight_iterations_db": 0.04,
+    "iteration_cut_db": 0.72,
+    "share_of_cut_recovered": 0.986111111111111
    },
    "controlled_topology_change": {
     "lead_over_retrained_db": 0.61,
-    "lead_over_three_iterations_db": 0.44,
-    "behind_eight_iterations_db": 0.06,
+    "lead_over_three_iterations_db": 0.37,
+    "behind_eight_iterations_db": 0.08,
+    "behind_released_eight_iterations_db": 0.06,
     "memory_gain_db": 0.74,
     "no_memory_lead_over_retrained_db": -0.13,
     "retraining_gain_db": 0.25,
-    "iteration_cut_db": 0.92,
-    "retrained_behind_eight_iterations_db": 0.67
+    "retraining_gain_three_iterations_db": 0.07,
+    "retraining_gain_eight_iterations_db": 0.02,
+    "iteration_cut_db": 0.69,
+    "share_of_cut_recovered": 0.8840579710144928
    },
    "schedule_gap_reentry": {
     "lead_over_retrained_db": 0.51,
-    "lead_over_three_iterations_db": 0.36,
-    "behind_eight_iterations_db": 0.17,
+    "lead_over_three_iterations_db": 0.27,
+    "behind_eight_iterations_db": 0.28,
+    "behind_released_eight_iterations_db": 0.17,
     "memory_gain_db": 0.63,
     "no_memory_lead_over_retrained_db": -0.12,
     "retraining_gain_db": 0.28,
-    "iteration_cut_db": 0.96,
-    "retrained_behind_eight_iterations_db": 0.68
+    "retraining_gain_three_iterations_db": 0.09,
+    "retraining_gain_eight_iterations_db": 0.11,
+    "iteration_cut_db": 0.79,
+    "share_of_cut_recovered": 0.6455696202531646
    }
   }
  },
@@ -239,6 +269,8 @@
  "training": {
   "retrained_updates": 11000,
   "retrained_development_tbler_percent": 18.141666666666666,
+  "retrained_eight_iterations_updates": 7000,
+  "retrained_eight_iterations_development_tbler_percent": 15.066666666666666,
   "proposed_updates": 6000,
   "proposed_development_tbler_percent": 15.658333333333333,
   "learning_rate": 0.0001,
@@ -247,173 +279,118 @@
   "teacher_weight_second_stage": 0.0,
   "sequences_per_update": 8
  },
- "network": {
-  "fallback": {
-   "no_power_control": {
-    "natural_umi": {
-     "kbest_gain_db": 0.23,
-     "unfixable_share": 0.9389067524115756,
-     "after_failure_share": 0.9871382636655949
-    },
-    "controlled_topology_change": {
-     "kbest_gain_db": 0.44,
-     "unfixable_share": 0.9061488673139159,
-     "after_failure_share": 0.970873786407767
-    },
-    "schedule_gap_reentry": {
-     "kbest_gain_db": 0.23,
-     "unfixable_share": 0.9637681159420289,
-     "after_failure_share": 0.9528985507246377
-    }
-   },
-   "power_control": {
-    "natural_umi": {
-     "kbest_gain_db": 0.03,
-     "unfixable_share": 0.958904109589041,
-     "after_failure_share": 0.8571428571428571
-    },
-    "controlled_topology_change": {
-     "kbest_gain_db": 0.05,
-     "unfixable_share": 0.8894736842105263,
-     "after_failure_share": 0.8184210526315789
-    },
-    "schedule_gap_reentry": {
-     "kbest_gain_db": 0.13,
-     "unfixable_share": 0.8847583643122676,
-     "after_failure_share": 0.7063197026022305
-    }
-   }
-  },
-  "controller": {
-   "rule_caught": 0.794921875,
-   "rule_false_alarm": 0.027464065708418892,
-   "caught": 0.97265625,
-   "false_alarm": 0.026694045174537988,
-   "caught_first_failures": 0.8666666666666667,
-   "caught_at_check_1_of_caught": 0.7871485943775101,
-   "single_check_caught": {
-    "recent observations only (known before the UE transmits)": 0.13671875,
-    "check 1, any receiver: noise and current channel strength": 0.208984375,
-    "check 1, + memory state and recent channel strength": 0.212890625,
-    "check 1, + filtered estimate": 0.2109375,
-    "check 2, + LLRs after detection": 0.8671875,
-    "check 3, + parity checks after 8 BP iterations": 0.943359375
-   },
-   "test_ue_tbs": 4408,
-   "test_failures": 512
-  },
-  "receivers": {
-   "proposed": {
-    "caught_share": 0.96875,
-    "rule_caught_share": 0.794921875,
-    "failures_per_100": 11.61524500907441,
-    "late_per_100": 0.3629764065335753,
-    "false_alarm_share": 0.023613963039014373
-   },
-   "stateless": {
-    "caught_share": 0.9027355623100304,
-    "rule_caught_share": 0.8206686930091185,
-    "failures_per_100": 22.391107078039926,
-    "late_per_100": 2.1778584392014517,
-    "false_alarm_share": 0.02747734580532008
-   }
-  }
- },
  "further_datasets": {
   "v2": {
    "historical_tdl_b100": {
     "proposed": 0.14811197916666666,
     "no_memory": 0.306640625,
-    "large_k8": 0.15266927083333334
+    "released_k8": 0.15266927083333334,
+    "large_k8": 0.13509114583333334
    },
    "historical_tdl_c300": {
     "proposed": 0.12760416666666666,
     "no_memory": 0.2913411458333333,
-    "large_k8": 0.15299479166666666
+    "released_k8": 0.15299479166666666,
+    "large_k8": 0.14029947916666666
    },
    "natural_umi": {
     "proposed": 0.1591796875,
     "no_memory": 0.18326822916666666,
-    "large_k8": 0.14029947916666666
+    "released_k8": 0.14029947916666666,
+    "large_k8": 0.13802083333333334
    },
    "natural_uma": {
     "proposed": 0.21875,
     "no_memory": 0.2594401041666667,
-    "large_k8": 0.23046875
+    "released_k8": 0.23046875,
+    "large_k8": 0.21419270833333334
    },
    "controlled_topology_change": {
     "proposed": 0.08365885416666667,
     "no_memory": 0.09016927083333333,
-    "large_k8": 0.07161458333333333
+    "released_k8": 0.07161458333333333,
+    "large_k8": 0.07096354166666667
    },
    "schedule_gap_reentry": {
     "proposed": 0.2339433082167205,
     "no_memory": 0.26695371367061355,
-    "large_k8": 0.22317904556871188
+    "released_k8": 0.22317904556871188,
+    "large_k8": 0.22102619303911014
    },
    "close_los": {
     "proposed": 0.10677083333333333,
     "no_memory": 0.13671875,
-    "large_k8": 0.08235677083333333
+    "released_k8": 0.08235677083333333,
+    "large_k8": 0.08170572916666667
    },
    "near_far": {
     "proposed": 0.0380859375,
     "no_memory": 0.048828125,
-    "large_k8": 0.026692708333333332
+    "released_k8": 0.026692708333333332,
+    "large_k8": 0.017578125
    },
    "ray_traced_munich": {
     "proposed": 0.431640625,
     "no_memory": 0.4671223958333333,
-    "large_k8": 0.4156901041666667
+    "released_k8": 0.4156901041666667,
+    "large_k8": 0.4085286458333333
    }
   },
   "seed86": {
    "historical_tdl_b100": {
     "proposed": 0.1533203125,
     "no_memory": 0.3238932291666667,
-    "large_k8": 0.158203125
+    "released_k8": 0.158203125,
+    "large_k8": 0.14322916666666666
    },
    "historical_tdl_c300": {
     "proposed": 0.17350260416666666,
     "no_memory": 0.3414713541666667,
-    "large_k8": 0.20638020833333334
+    "released_k8": 0.20638020833333334,
+    "large_k8": 0.1884765625
    },
    "natural_umi": {
     "proposed": 0.134765625,
     "no_memory": 0.171875,
-    "large_k8": 0.130859375
+    "released_k8": 0.130859375,
+    "large_k8": 0.123046875
    },
    "natural_uma": {
     "proposed": 0.13216145833333334,
     "no_memory": 0.1630859375,
-    "large_k8": 0.13932291666666666
+    "released_k8": 0.13932291666666666,
+    "large_k8": 0.134765625
    },
    "controlled_topology_change": {
     "proposed": 0.07389322916666667,
     "no_memory": 0.08821614583333333,
-    "large_k8": 0.062174479166666664
+    "released_k8": 0.062174479166666664,
+    "large_k8": 0.060872395833333336
    },
    "schedule_gap_reentry": {
     "proposed": 0.25455207574654043,
     "no_memory": 0.2789512017479971,
-    "large_k8": 0.24217042971595049
+    "released_k8": 0.24217042971595049,
+    "large_k8": 0.23998543335761108
    },
    "close_los": {
     "proposed": 0.125,
     "no_memory": 0.125,
+    "released_k8": 0.125,
     "large_k8": 0.125
    },
    "near_far": {
     "proposed": 0.08854166666666667,
     "no_memory": 0.11328125,
-    "large_k8": 0.0703125
+    "released_k8": 0.0703125,
+    "large_k8": 0.06608072916666667
    }
   },
   "cases": 17,
   "memory_lowers_tbler": 16,
   "memory_unchanged": 1,
-  "large_k8_ahead": 10,
-  "proposed_ahead": 6,
+  "large_k8_ahead": 13,
+  "proposed_ahead": 3,
   "ahead_without_memory": 0
  },
  "classical": {

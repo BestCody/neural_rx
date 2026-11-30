@@ -1,4 +1,5 @@
-"""Paper figures in the style of Wiesmayr et al. (arXiv:2409.02912)."""
+"""Drawing and data helpers for the paper figures, in the style of Wiesmayr et al. (arXiv:2409.02912); the figures
+are written by scripts/plot_nrx_ieee_figures.py."""
 import json
 from pathlib import Path
 
@@ -10,8 +11,8 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT/"experiments/20261104_tbler_sweep/results"        # released Large NRX and classical receivers
-TRAINED = ROOT/"experiments/20261118_test_evaluation/results"     # proposed NRX and retrained Large NRX
-OUT = ROOT/"paper/figures"
+TRAINED = ROOT/"experiments/20261118_test_evaluation/results"     # proposed NRX and the retrained Large NRXs
+OUT = ROOT/"paper_ieee/figures"
 plt.rcParams.update({"font.family": "serif", "font.serif": ["STIXGeneral"], "mathtext.fontset": "stix",
                      "pdf.fonttype": 42, "axes.linewidth": .7, "font.size": 8})
 
@@ -19,11 +20,15 @@ GREEN, PURPLE, PINK = "#76b900", "#7b2d9e", "#d6006e"
 CURVES = {"baseline_lslin_lmmse": ("LS + LMMSE", dict(color="#e41a1c", linestyle="-")),
           "baseline_lmmse_kbest": ("LMMSE + K-Best", dict(color="#1f78b4", linestyle="-")),
           "baseline_perf_csi_kbest": ("Perf.-CSI + K-Best", dict(color="#4daf4a", linestyle="-")),
-          "frozen_cold_k2": ("Large NRX, $N_{\\mathrm{it}}=2$", dict(color="#ff7f00", linestyle=(0, (5, 1.5)))),
-          "frozen_cold_k3": ("Large NRX, $N_{\\mathrm{it}}=3$", dict(color="#ff7f00", linestyle=(0, (3, 1, 1, 1)))),
-          "frozen_cold_k8": ("Large NRX, $N_{\\mathrm{it}}=8$", dict(color="#ff7f00", linestyle=":")),
+          # the Large NRX retrained on our sequences in brown, one dash pattern per number of iterations; the released
+          # one, trained by Wiesmayr et al. on UMi slots, in orange
           "neural_rx_k2_trained": ("Large NRX retrained, $N_{\\mathrm{it}}=2$",
                                    dict(color="#a65628", linestyle=(0, (4, 1, 1, 1, 1, 1)))),
+          "neural_rx_k3_trained": ("Large NRX retrained, $N_{\\mathrm{it}}=3$",
+                                   dict(color="#a65628", linestyle=(0, (3, 1, 1, 1)))),
+          "neural_rx_k8_trained": ("Large NRX retrained, $N_{\\mathrm{it}}=8$",
+                                   dict(color="#a65628", linestyle=(0, (5, 1.5)))),
+          "frozen_cold_k8": ("Released Large NRX, $N_{\\mathrm{it}}=8$", dict(color="#ff7f00", linestyle=":")),
           "pilot_memory_emptied": ("Proposed NRX, no memory", dict(color="#6a3d9a", linestyle="-.")),
           "pilot_memory": ("Proposed NRX", dict(color=PINK, linestyle="--"))}
 PANELS = {"natural_umi": "(a) UMi", "controlled_topology_change": "(b) Channel change",
@@ -31,20 +36,20 @@ PANELS = {"natural_umi": "(a) UMi", "controlled_topology_change": "(b) Channel c
 
 
 def save(fig, stem, out=None):
-    out = OUT if out is None else out          # the IEEE version (plot_nrx_ieee_figures.py) writes elsewhere
+    out = OUT if out is None else out
     fig.savefig(out/f"{stem}.pdf", bbox_inches="tight", pad_inches=.01)
     fig.savefig(out/f"{stem}.png", bbox_inches="tight", pad_inches=.01, dpi=220)
     plt.close(fig)
 
 
 def architecture():
-    fig = plt.figure(figsize=(7, 1.6))
+    fig = plt.figure(figsize=(7, 1.4))                      # equal scales in x and y: 7 in per unit
     ax = fig.add_axes([0, 0, 1, 1])
-    ax.set(xlim=(0, 1), ylim=(0, .228))
+    ax.set(xlim=(0, 1), ylim=(0, .2))
     ax.axis("off")
-    ax.add_patch(FancyBboxPatch((.075, .006), .83, .216, boxstyle="round,pad=0,rounding_size=.01", linewidth=.9,
+    ax.add_patch(FancyBboxPatch((.075, .004), .83, .19, boxstyle="round,pad=0,rounding_size=.01", linewidth=.9,
                                 edgecolor=GREEN, facecolor="none"))
-    ax.text(.082, .209, "Neural Receiver", fontsize=7, color=GREEN, va="center")
+    ax.text(.082, .183, "Neural Receiver", fontsize=7, color=GREEN, va="center")
 
     def block(x, y, width, label, color=GREEN, new=False):
         ax.add_patch(FancyBboxPatch((x, y), width, .05, boxstyle="round,pad=0,rounding_size=.008", linewidth=.8,
@@ -58,7 +63,8 @@ def architecture():
     def line(*points):
         ax.plot(*zip(*points, strict=True), color="#555555", linewidth=.8)
 
-    top, bottom, bus = .118, .025, .19
+    top, bottom, bus = .098, .018, .166
+    between = (bottom+.05+top)/2                             # height of the line from the LS estimate to the filter
     middle = top+.025
     chain = [(.2, .09, "StateInit", PURPLE, False), (.33, .1, "CGNNIt x2", PURPLE, False),
              (.47, .105, "ReadoutLLRs", PURPLE, False), (.615, .08, "LDPC", GREEN, False), (.735, .06, "CRC", GREEN, False)]
@@ -81,8 +87,8 @@ def architecture():
     # The LS estimate of the slot reaches the filter and becomes the newest memory entry; the filter, whose weights
     # are fitted on the memory, feeds StateInit.
     arrow((.115, top), (.115, bottom+.05))
-    line((.15, top), (.15, .097), (.235, .097))
-    arrow((.235, .097), (.235, bottom+.05))
+    line((.15, top), (.15, between), (.235, between))
+    arrow((.235, between), (.235, bottom+.05))
     arrow((.195, bottom+.025), (.215, bottom+.025))
     arrow((.27, bottom+.05), (.27, top))
     ax.legend(handles=[Patch(facecolor="white", edgecolor=PURPLE, label="Trainable"),
@@ -120,14 +126,15 @@ def tbler_curves(summary, size=(7, 2.4), out=None):
         axes[0].set_ylabel("TBLER", fontsize=7.5, labelpad=1)
     handles = [plt.Line2D([], [], linewidth=1.05, label=label, **style) for label, style in CURVES.values()]
     fig.legend(handles=handles, loc="upper center", ncol=5, fontsize=6.6, frameon=True, fancybox=False,
-               edgecolor="black", borderpad=.3, columnspacing=1, handlelength=2.2, bbox_to_anchor=(.5, 1.13))
+               edgecolor="black", borderpad=.3, columnspacing=1, handlelength=2.2,
+               bbox_to_anchor=(.5, .98+.355/size[1]))         # its top .355 in above the panels, for any height
     fig.subplots_adjust(wspace=.09, hspace=.72, left=.06, right=.995, top=.98, bottom=.17)
     save(fig, "tbler_vs_snr", out)
 
 
 def memory_gain(numbers, out=None):
     gains = numbers
-    fig, ax = plt.subplots(figsize=(3.3, 1.3))
+    fig, ax = plt.subplots(figsize=(3.3, 1.05))
     bars = ax.bar(list(gains), list(gains.values()), width=.55, color=PINK)
     ax.bar_label(bars, fmt="%.2f", fontsize=7, padding=1.5)
     ax.set_xlabel("Doppler shift [Hz]", fontsize=7.5, labelpad=1)
@@ -141,7 +148,7 @@ def memory_gain(numbers, out=None):
 
 def load_summary():
     """TBLER curves and required SNR per setting, condition and receiver: the stored results of the released Large NRX
-    and the classical receivers, plus the proposed NRX and the retrained Large NRX, decoded on the same sequences."""
+    and the classical receivers, plus the proposed NRX and the retrained Large NRXs, decoded on the same sequences."""
     from neural_rx.benchmark.tbler_sweep import summarize
     summary = {"no_power_control": json.loads((RESULTS/"summary.json").read_text()),
                "power_control": summarize(ROOT/"experiments/20261112_early_retransmission/results/receivers_pc")}
@@ -153,15 +160,3 @@ def load_summary():
                                                          "snr_at_10pct_db": row["required_snr_db"][receiver]}
     return summary
 
-
-def main():
-    summary = load_summary()
-    required = json.loads((TRAINED/"doppler.json").read_text())["required_effective_snr_db"]
-    architecture()
-    tbler_curves(summary)
-    memory_gain({group: required["pilot_memory_emptied"][group]-required["pilot_memory"][group]
-                 for group in ("0-50", "50-175", "175-400")})
-
-
-if __name__ == "__main__":
-    main()
