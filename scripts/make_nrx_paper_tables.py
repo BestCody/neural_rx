@@ -102,15 +102,16 @@ def further_table():
                == points[:len(report["seed86"])]), "the datasets use different SNR points"
     assert snr["condition_order"][:len(order)] == order
     sub = "Rel. & Retr. & Prop. & No m."
-    lines = ["\\begin{tabular}{@{}l@{\\hspace{4pt}}rrrr@{\\hspace{8pt}}rrrr@{}}", "\\toprule",
-             " & \\multicolumn{4}{c}{Dataset 1} & \\multicolumn{4}{c}{Dataset 2} \\\\",
-             "\\cmidrule(lr){2-5}\\cmidrule(l){6-9}", f"Condition & {sub} & {sub} \\\\", "\\midrule"]
-    for name in order:
+    lines = ["\\begin{tabular}{@{}l@{\\hspace{4pt}}r@{\\hspace{6pt}}rrrr@{\\hspace{8pt}}rrrr@{}}", "\\toprule",
+             " & SNR & \\multicolumn{4}{c}{Dataset 1} & \\multicolumn{4}{c}{Dataset 2} \\\\",
+             "\\cmidrule(lr){3-6}\\cmidrule(l){7-10}", f"Condition & [dB] & {sub} & {sub} \\\\", "\\midrule"]
+    for index, name in enumerate(order):
         values = []
         for dataset in ("v2", "seed86"):
             r = report[dataset].get(name)
             values += [100*r[k] if r else None for k in ("released_k8", "large_k8", "proposed", "no_memory")]
-        lines.append(" & ".join([FURTHER_NAMES[name]] + [number(v, 1) if v is not None else "--" for v in values])
+        lines.append(" & ".join([FURTHER_NAMES[name], f"{points[index]:.0f}"]
+                                + [number(v, 1) if v is not None else "--" for v in values])
                      + " \\\\")
     return lines+["\\bottomrule", "\\end{tabular}"]
 
@@ -122,7 +123,7 @@ def latency_table():
                              "proposed_and_fit_ms", "proposed_overlapped_ms")]
     return ["\\begin{tabular}{@{}rrr@{\\hspace{10pt}}rrrr@{}}", "\\toprule",
             "\\multicolumn{3}{c}{Large NRX, $N_{\\mathrm{it}}$} & \\multicolumn{4}{c}{Proposed NRX} \\\\",
-            "\\cmidrule(r){1-3}\\cmidrule(l){4-7}", "2 & 3 & 8 & Slot & Before & Seq. & Par. \\\\", "\\midrule",
+            "\\cmidrule(r){1-3}\\cmidrule(l){4-7}", "2 & 3 & 8 & Slot & Before & Sequential & Parallel \\\\", "\\midrule",
             " & ".join(number(v) for v in values)+" \\\\", "\\bottomrule", "\\end{tabular}"]
 
 

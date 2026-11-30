@@ -396,19 +396,20 @@ def cell(value, digits=2):
     return '$-$'+text[1:] if text.startswith('-') else text
 
 
-def compare_rows(name, expected, digits=2):
-    """expected: (label, values) in table order; values None for '--'."""
+def compare_rows(name, expected, digits=2, lead=0):
+    """expected: (label, values) in table order; values None for '--'; the first `lead` values are strings that the
+    first cells must equal (e.g. the SNR column of Table II)."""
     global bad, checked
     rows = table(name)
     if rows is None:
         return
     value = re.compile(r'(\$-\$)?\d+\.\d+|--')
-    body = [r for r in rows if r[1] and all(value.fullmatch(c) for c in r[1])]
+    body = [r for r in rows if len(r[1]) > lead and all(value.fullmatch(c) for c in r[1][lead:])]
     checked += 1
     if [label for label, _ in body] != [label for label, _ in expected]:
         bad += 1; print('TABLE ROWS', name, [label for label, _ in body], [label for label, _ in expected]); return
     for (label, cells), (_, values) in zip(body, expected):
-        wanted = ['--' if v is None else cell(v, digits) for v in values]
+        wanted = [v if k < lead else '--' if v is None else cell(v, digits) for k, v in enumerate(values)]
         checked += 1
         if cells != wanted:
             bad += 1; print('TABLE CELLS', name, label, cells, wanted)
@@ -432,12 +433,13 @@ if FURTHER and 'rates' in globals():
     NAMES = {'historical_tdl_b100': 'TDL-B100', 'historical_tdl_c300': 'TDL-C300', 'natural_umi': 'UMi', 'natural_uma': 'UMa',
              'controlled_topology_change': 'Channel change', 'schedule_gap_reentry': 'Scheduling gaps', 'close_los': 'Close LOS UEs',
              'near_far': 'Near-far UEs', 'ray_traced_munich': 'Munich, ray-traced'}
-    compare_rows('further_datasets', [(NAMES[n], [100*rates[(ds, n, m)] if (ds, n, m) in rates else None for ds in FURTHER
-                                                  for m in ('frozen_cold_k8', 'retrained_k8', 'candidate_persistent', 'candidate_reset')])
-                                     for n in names], 1)
     snr_points = np.load(FURTHER['first'])['snr_db'][:, 0]
-    if table('further_datasets') is not None:
-        expect('at ' + ', '.join(f'{v:.0f}' for v in snr_points[:-1]) + f', and {snr_points[-1]:.0f}\\,dB from the top', 'further datasets: SNR points')
+    assert all(np.array_equal(np.load(path)['snr_db'][:, 0], snr_points[:len(np.load(path)['snr_db'])]) for path in FURTHER.values())
+    compare_rows('further_datasets', [(NAMES[n], [f'{snr_points[i]:.0f}'] + [100*rates[(ds, n, m)] if (ds, n, m) in rates else None
+                                                  for ds in FURTHER
+                                                  for m in ('frozen_cold_k8', 'retrained_k8', 'candidate_persistent', 'candidate_reset')])
+                                     for i, n in enumerate(names)], 1, lead=1)
+    expect('Rel.\\ and Retr.\\ denote the released and retrained Large NRX with $N_{\\mathrm{it}}=8$', 'further datasets: abbreviations')
 
 print(f'{checked} checks, {bad} problems')
 raise SystemExit(1 if bad else 0)

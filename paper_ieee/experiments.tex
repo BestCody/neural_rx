@@ -10,11 +10,11 @@ We compare the proposed NRX with three classical baselines from the code release
 We compute the TBLER over the TBs in slots 17 to 64, after the memory has filled, i.e., over 2{,}725 to 3{,}072 TBs per condition and SNR point, with identical channels, payloads, and noise for all receivers. Except in the impairment tests, each UE keeps its phase continuous across slots, as for DMRS bundling, without carrier frequency offset, phase noise, or timing adjustment. As in the code release, the SNR is $E_b/N_0$.
 
 \subsection{TBLER Performance}
-Fig.~\ref{fig:tbler}(a)--(c) shows TBLER vs.\ SNR without power control, and Table~\ref{tab:required} lists the SNR needed for a TBLER of 10\%, which we call the required SNR. Cutting the retrained Large NRX from $N_{\mathrm{it}}=8$ to $N_{\mathrm{it}}=2$ significantly raises the required SNR in all three conditions. The proposed NRX, which differs from the retrained Large NRX with $N_{\mathrm{it}}=2$ only by the pilot memory and the channel filter, clearly outperforms it and recovers more than half of this loss. It also outperforms the retrained Large NRX with $N_{\mathrm{it}}=3$ in all three conditions, but remains behind the one with $N_{\mathrm{it}}=8$, most after scheduling gaps. The pilot memory and the channel filter thus substitute for more than one CGNN iteration. Retraining on our sequences lowers the required SNR of the released Large NRX with $N_{\mathrm{it}}=2$ and $N_{\mathrm{it}}=3$ by 0.18 to 0.65\,dB and 0.07 to 0.45\,dB, respectively, with and without power control.
+Fig.~\ref{fig:tbler}(a)--(c) shows TBLER vs.\ SNR without power control, and Table~\ref{tab:required} lists the SNR needed for a TBLER of 10\%, which we call the required SNR and mark with a dot in Fig.~\ref{fig:tbler}. Cutting the retrained Large NRX from $N_{\mathrm{it}}=8$ to $N_{\mathrm{it}}=2$ significantly raises the required SNR in all three conditions. The proposed NRX, which differs from the retrained Large NRX with $N_{\mathrm{it}}=2$ only by the pilot memory and the channel filter, clearly outperforms it and recovers more than half of this loss. It also outperforms the retrained Large NRX with $N_{\mathrm{it}}=3$ in all three conditions, but remains behind the one with $N_{\mathrm{it}}=8$, most after scheduling gaps. The pilot memory and the channel filter thus substitute for more than one CGNN iteration. Retraining on our sequences lowers the required SNR of the released Large NRX with $N_{\mathrm{it}}=2$ and $N_{\mathrm{it}}=3$ by 0.18 to 0.65\,dB and 0.07 to 0.45\,dB, respectively, with and without power control.
 
 \begin{table}[t]
 \centering
-\caption{Required SNR [dB] for a TBLER of 10\% with 16-QAM (MCS index $i=14$).}
+\caption{Required SNR [dB].}
 \label{tab:required}
 \scriptsize\setlength{\tabcolsep}{3.5pt}
 \input{tables/required_snr}
@@ -22,28 +22,28 @@ Fig.~\ref{fig:tbler}(a)--(c) shows TBLER vs.\ SNR without power control, and Tab
 
 The proposed NRX outperforms LS + LMMSE in all three conditions. LMMSE + K-Best, which requires the channel statistics, remains ahead of it for UMi and channel change, whereas the proposed NRX is ahead for scheduling gaps. Perf.-CSI + K-Best remains ahead of all other receivers. Without power control, TBLER decreases slowly with SNR for all receivers, unlike the waterfall curves of Wiesmayr et al.~\cite{wiesmayr2025realtime}, as with a fixed beamformer, some UEs have low channel power, which power control compensates (Fig.~\ref{fig:tbler}(d)--(f)). Small TBLER differences thus appear as large differences in required SNR.
 
+\subsection{Benefit of the Pilot Memory}
+Comparing the proposed NRX with its no-memory version isolates the memory, which significantly reduces the required SNR in all three conditions. Without its memory, the proposed NRX performs at most slightly worse than the retrained Large NRX with $N_{\mathrm{it}}=2$, as its weights are trained for the refined estimates. The memory contributes in two ways. It provides the data on which the filter weights are fitted, and its entries add the estimates of earlier slots to the prediction. To separate the two, we let the channel filter predict every pilot from the current TB only, with its weights still fitted on the memory. This filter already yields most of the memory gain (Table~\ref{tab:required}, current TB only), and the estimates of earlier slots add the rest.
+
 \begin{table}[t]
 \centering
-\caption{TBLER [\%] on two further datasets of the released (Rel.) and retrained (Retr.) Large NRX with $N_{\mathrm{it}}=8$ and the proposed NRX with and without (No m.) memory, at 2, 2, 5, 4, 8, 3, 9, 17, and 3\,dB from the top.}
+\caption{TBLER [\%] on two further datasets.}
 \label{tab:further}
 \scriptsize\setlength{\tabcolsep}{3.5pt}
 \input{tables/further_datasets}
 \end{table}
 
-\subsection{Benefit of the Pilot Memory}
-Comparing the proposed NRX with its no-memory version isolates the memory, which significantly reduces the required SNR in all three conditions. Without its memory, the proposed NRX performs at most slightly worse than the retrained Large NRX with $N_{\mathrm{it}}=2$, as its weights are trained for the refined estimates. The memory contributes in two ways. It provides the data on which the filter weights are fitted, and its entries add the estimates of earlier slots to the prediction. To separate the two, we let the channel filter predict every pilot from the current TB only, with its weights still fitted on the memory. This filter already yields most of the memory gain (Table~\ref{tab:required}, current TB only), and the estimates of earlier slots add the rest.
-
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/memory_gain_vs_doppler.pdf}
-\caption{Memory gain (reduction of the required effective SNR) vs.\ Doppler shift, UMi.}
+\caption{Memory gain vs.\ Doppler shift.}
 \label{fig:doppler}
 \end{figure}
 
 % Table III belongs to Power Control; defined here, it can appear at the top of the column where Power Control is.
 \begin{table}[t]
 \centering
-\caption{Required SNR [dB] for a TBLER of 10\% with 16-QAM and power control: without impairment, with a random phase jump at every power step, a frequency offset of $\pm 0.1$\,ppm, or TDD DDDSU.}
+\caption{Required SNR [dB] with power control and impairments.}
 \label{tab:impairments}
 \scriptsize\setlength{\tabcolsep}{3.5pt}
 \input{tables/impairments}
@@ -51,7 +51,7 @@ Comparing the proposed NRX with its no-memory version isolates the memory, which
 
 The gain of the memory grows with the Doppler shift, as Fig.~\ref{fig:doppler} shows for UMi in the effective SNR, i.e., the SNR plus the mean power of the UE's effective channel over its TB in dB. Without its memory, the NRX holds the LS estimate of the nearest pilot, which misses the channel's variation over the slot on fast channels. The fitted weights and the first-order model between the pilots follow this variation, as the fit adapts to each UE's Doppler shift.
 
-Table~\ref{tab:further} shows the TBLER on two further datasets at a fixed SNR per channel condition, which add TDL and UMa channels, closely spaced line-of-sight (LOS) UEs, near-far UEs, and, on the first dataset, channels ray-traced with Sionna RT~\cite{hoydis2023} in the Munich scene of Wiesmayr et al.~\cite{wiesmayr2025realtime}. The memory lowers TBLER in all cases but one. The proposed NRX outperforms the retrained Large NRX with $N_{\mathrm{it}}=8$ for the TDL-C300 channels on both datasets and for the UMa channels on the second, which it does not without its memory, whereas the retrained Large NRX with $N_{\mathrm{it}}=8$ remains ahead in most other cases, most clearly for closely spaced LOS and near-far UEs.
+Table~\ref{tab:further} shows the TBLER on two further datasets at a fixed SNR per channel condition, which add TDL and UMa channels, closely spaced line-of-sight (LOS) UEs, near-far UEs, and, on the first dataset, channels ray-traced with Sionna RT~\cite{hoydis2023} in the Munich scene of Wiesmayr et al.~\cite{wiesmayr2025realtime}. Rel.\ and Retr.\ denote the released and retrained Large NRX with $N_{\mathrm{it}}=8$, Prop.\ the proposed NRX, and No m.\ the proposed NRX without memory. The memory lowers TBLER in all cases but one. The proposed NRX outperforms the retrained Large NRX with $N_{\mathrm{it}}=8$ for the TDL-C300 channels on both datasets and for the UMa channels on the second, which it does not without its memory, whereas the retrained Large NRX with $N_{\mathrm{it}}=8$ remains ahead in most other cases, most clearly for closely spaced LOS and near-far UEs.
 
 The pilot memory and the channel filter do not depend on the NRX. Replacing the LMMSE channel estimation of LMMSE + K-Best, they reduce its required SNR in all three conditions without power control (Table~\ref{tab:required}). A classical LMMSE estimator over the DMRS symbols of all stored TBs, with the correlation across slots measured on separately simulated channels, performs close to the channel filter for UMi and scheduling gaps but falls clearly behind it for channel change, even behind LMMSE + K-Best, as the channel statistics cannot reveal when the channel of a UE changes.
 
@@ -63,12 +63,12 @@ With power control (Fig.~\ref{fig:tbler}(d)--(f), Table~\ref{tab:required}), the
 Power steps may break phase continuity. With a uniformly random phase jump at every power step (Table~\ref{tab:impairments}), the memory keeps almost all of its gain, as $K$ and the combining gain are chosen on the current TB. With a frequency offset of $\pm 0.1$\,ppm per UE, the most 3GPP allows~\cite{3gpp381011}, the proposed NRX loses even less than the retrained Large NRX, as the channel filter tracks the rotation. With the TDD pattern DDDSU, i.e., one uplink slot every 2.5\,ms, the memory keeps most of its gain, and the proposed NRX still clearly outperforms the retrained Large NRX.
 
 \subsection{Other Modulations}
-For QPSK (MCS 9) and 64-QAM (MCS 19), we train and evaluate all NRXs in the same way, starting from the released weights for each MCS. The memory again yields a significant gain, and the proposed NRX outperforms the retrained Large NRX with $N_{\mathrm{it}}=2$ and $N_{\mathrm{it}}=3$ in all cases, with and without power control. With power control, it performs close to the retrained one with $N_{\mathrm{it}}=8$ for all three modulations and outperforms it with QPSK; without power control, it falls behind it with 16-QAM and 64-QAM, most after scheduling gaps. Fig.~\ref{fig:modulations} compares the NRXs at all three modulations.
+For QPSK (MCS 9) and 64-QAM (MCS 19), we train and evaluate all NRXs in the same way, starting from the released weights for each MCS. The memory again yields a significant gain, and the proposed NRX outperforms the retrained Large NRX with $N_{\mathrm{it}}=2$ and $N_{\mathrm{it}}=3$ in all cases, with and without power control. With power control, it performs close to the retrained one with $N_{\mathrm{it}}=8$ for all three modulations and outperforms it with QPSK; without power control, it falls behind it with 16-QAM and 64-QAM, most after scheduling gaps. Fig.~\ref{fig:modulations} compares the NRXs at all three modulations, with one marker per test condition.
 
 \begin{figure}[!ht]
 \centering
 \includegraphics[width=\columnwidth]{figures/modulations_summary.pdf}
-\caption{Required SNR of the stateless NRXs (retrained and released: Large NRX) relative to the proposed NRX (dashed line), without and with power control; one marker per test condition.}
+\caption{Required SNR relative to the proposed NRX.}
 \label{fig:modulations}
 \end{figure}
 
@@ -77,7 +77,7 @@ As in Wiesmayr et al.~\cite{wiesmayr2025realtime}, we time the network from the 
 
 \begin{table}[!ht]
 \centering
-\caption{Median latency [ms] with TensorRT on an A100 GPU. Proposed NRX: the slot, the computation before it, and the slot followed by (Seq.) or in parallel with (Par.) the next slot's computation.}
+\caption{Median latency [ms] on an A100 GPU.}
 \label{tab:latency}
 \scriptsize
 \input{tables/latency}

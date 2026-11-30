@@ -20,13 +20,11 @@ from plot_nrx_paper_figures import CURVES, PINK, ROOT, TRAINED, architecture, lo
 OUT = ROOT/"paper_ieee/figures"
 MODULATIONS = ROOT/"experiments/20261121_modulations/results"
 CONDITIONS = ("natural_umi", "controlled_topology_change", "schedule_gap_reentry")
-# Each receiver keeps its color of Fig. 2 (retrained Large NRXs brown, the released one orange) and gets its own marker
-# shape; the labels are short, so that the legend takes two rows (the caption says that both are the Large NRX).
-IT = "$N_{\\mathrm{it}}=%d$"
-SHAPES = {"pilot_memory_emptied": ("v", "full", "Proposed, no memory"), "neural_rx_k2_trained": ("^", "full", "Retrained, "+IT % 2),
-          "neural_rx_k3_trained": ("D", "none", "Retrained, "+IT % 3), "neural_rx_k8_trained": ("o", "full", "Retrained, "+IT % 8),
-          "frozen_cold_k8": ("s", "none", "Released, "+IT % 8)}
-MARKERS = {m: (CURVES[m][1]["color"], marker, fill, label) for m, (marker, fill, label) in SHAPES.items()}
+# Each receiver keeps its color and label of Fig. 2 (retrained Large NRXs brown, the released one orange) and gets its own
+# marker shape.
+SHAPES = {"pilot_memory_emptied": ("v", "full"), "neural_rx_k2_trained": ("^", "full"), "neural_rx_k3_trained": ("D", "none"),
+          "neural_rx_k8_trained": ("o", "full"), "frozen_cold_k8": ("s", "none")}
+MARKERS = {m: (CURVES[m][1]["color"], marker, fill, CURVES[m][0]) for m, (marker, fill) in SHAPES.items()}
 
 
 def required_snr():
@@ -64,7 +62,7 @@ def modulations_summary():
     handles = [plt.Line2D([], [], linestyle="none", marker=m, color=c, fillstyle=f, markersize=3.6, markeredgewidth=.8,
                           label=label) for c, m, f, label in MARKERS.values()]
     handles.append(plt.Line2D([], [], color=PINK, linestyle="--", linewidth=1.05, label="Proposed NRX"))
-    fig.legend(handles=handles, loc="upper center", ncol=3, fontsize=6.5, frameon=True, fancybox=False,
+    fig.legend(handles=handles, loc="upper center", ncol=2, fontsize=6.5, frameon=True, fancybox=False,
                edgecolor="black", borderpad=.3, columnspacing=1, handlelength=1.8, bbox_to_anchor=(.53, -.02))
     fig.subplots_adjust(wspace=.08)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -75,7 +73,7 @@ def modulations_summary():
 
 if __name__ == "__main__":
     architecture()
-    tbler_curves(load_summary(), size=(7, 1.9), out=OUT)
+    tbler_curves(load_summary(), size=(7, 2.35), out=OUT)
     required = json.loads((TRAINED/"doppler.json").read_text())["required_effective_snr_db"]
     memory_gain({g: required["pilot_memory_emptied"][g]-required["pilot_memory"][g] for g in ("0-50", "50-175", "175-400")}, out=OUT)
     table = modulations_summary()
