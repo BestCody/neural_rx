@@ -1,0 +1,44 @@
+{
+  "dataset": "v2",
+  "method": "frozen_cold_k8",
+  "episodes_per_condition": 32,
+  "receiver": "released Large NRX (check)",
+  "weights": "/home/h3lou/neural_rx/models/pretrained/nrx_large_weights",
+  "weights_sha256": null,
+  "update": null,
+  "conditions": [
+    "historical_tdl_b100",
+    "historical_tdl_c300",
+    "natural_umi",
+    "natural_uma",
+    "controlled_topology_change",
+    "schedule_gap_reentry",
+    "close_los",
+    "near_far",
+    "ray_traced_munich"
+  ],
+  "snr_db": [
+    2.0,
+    2.0,
+    5.0,
+    4.0,
+    8.0,
+    3.0,
+    9.0,
+    17.0,
+    3.0
+  ],
+  "preflight": {
+    "frozen_reference_artifacts_unchanged": true,
+    "frozen_reference_deterministic_replay": true,
+    "frozen_reference_finite_outputs": true,
+    "frozen_references_paired": true
+  },
+  "protocol_sha256": "a8d2809e69b6a9d4d21a297795efc81795416a4c8f4a2d5443d6bce68e65e3df",
+  "raw_sha256": "1afc93c916a61e2a01339c77ecf453d1b089a40073ce27363629b50bb157e00d",
+  "reproduces_stored": {
+    "errors": true,
+    "crc_disagreement": true
+  },
+  "result_sha256": "d7f0ecde94d6e14941739392dda27885ce67ba8a6bbc26cf4fa40f48683d71f4"
+}

@@ -1,0 +1,40 @@
+{
+  "dataset": "v2",
+  "method": "frozen_cold_k8",
+  "episodes_per_condition": 32,
+  "receiver": "retrained eight-iteration Large NRX (benchmark frozen_cold_k8 adapter, retrained weights)",
+  "weights": "/home/h3lou/neural_rx/models/nrx_large_k8_20261128/checkpoint_007000/nrx_weights.pkl",
+  "weights_sha256": "345aa29e86024ed74e05d74caf1ea7e7aa313e0f0219234d7171499d62608820",
+  "update": 7000,
+  "conditions": [
+    "historical_tdl_b100",
+    "historical_tdl_c300",
+    "natural_umi",
+    "natural_uma",
+    "controlled_topology_change",
+    "schedule_gap_reentry",
+    "close_los",
+    "near_far",
+    "ray_traced_munich"
+  ],
+  "snr_db": [
+    2.0,
+    2.0,
+    5.0,
+    4.0,
+    8.0,
+    3.0,
+    9.0,
+    17.0,
+    3.0
+  ],
+  "preflight": {
+    "frozen_reference_artifacts_unchanged": true,
+    "frozen_reference_deterministic_replay": true,
+    "frozen_reference_finite_outputs": true,
+    "frozen_references_paired": true
+  },
+  "protocol_sha256": "a8d2809e69b6a9d4d21a297795efc81795416a4c8f4a2d5443d6bce68e65e3df",
+  "raw_sha256": "5b9e79dc417dcd770447b325194ad6a70a9ccf3d0786e9ca4372950dce5af2bc",
+  "result_sha256": "20fc9e60a8db3503a85fa9cee48c3ca3a4d8a2e1c1348dbdaa2928b71ed0e0f8"
+}
