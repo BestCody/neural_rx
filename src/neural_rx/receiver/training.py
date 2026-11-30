@@ -47,9 +47,22 @@ def receiver_variant(recipe):
     return variant
 
 
+def cgnn_iterations(recipe):
+    """The trained CGNN iterations, 2 unless the stateless baseline is retrained with another number, e.g. all eight
+    of the Large NRX. With multiloss, as in the Large NRX's own training, the loss is averaged over the readouts after
+    every iteration, so that the network also works with fewer iterations."""
+    iterations, multiloss = recipe.get("cgnn_iterations", 2), recipe.get("multiloss", False)
+    if type(iterations) is not int or iterations < 1 or type(multiloss) is not bool:
+        raise ValueError("Invalid cgnn_iterations or multiloss")
+    if receiver_variant(recipe) != BASELINE and (iterations != 2 or multiloss):
+        raise ValueError("The proposed receiver has two CGNN iterations and no multiloss")
+    return iterations
+
+
 def validate_recipe(recipe):
     normalize_training_recipe(recipe)
     receiver_variant(recipe)
+    cgnn_iterations(recipe)
     validate_history_settings(recipe)
     for names, probs in (("prbs", "prb_probabilities"), ("episode_tbs", "episode_probabilities"),
                          ("channel_families", "channel_probabilities")):
@@ -90,8 +103,9 @@ class TrainingModel:
         self.seed = int(recipe["seed"] if seed is None else seed)
         self.contexts = {}
         tf.keras.utils.set_random_seed(self.seed)
+        iterations = cgnn_iterations(recipe)
         for width in sorted(set(recipe["prbs"])):
-            self.contexts[width] = build_backbone(recipe["radio_config"], 2, True, n_size_bwp_override=width)
+            self.contexts[width] = build_backbone(recipe["radio_config"], iterations, True, n_size_bwp_override=width)
         first = min(self.contexts)
         base = self.contexts[first][1]._receiver._neural_rx._cgnn
         self.settings = json.loads((ROOT/"config/memory_receiver.json").read_text())
@@ -99,7 +113,8 @@ class TrainingModel:
         layouts = {width: PilotLayout(e2e._receiver._ls_est, parameters.transmitters[0].resource_grid,
                                      dimensions["neighbor_radius"])
                    for width, (parameters, e2e) in self.contexts.items()}
-        self.model = PilotHistoryReceiver(base, layouts[first], **dimensions, name="channel_memory_k2")
+        self.model = PilotHistoryReceiver(base, layouts[first], **dimensions, iterations=iterations,
+                                          name="channel_memory_k2")
         for layout in layouts.values():
             self.model.register_layout(layout)
         tf.keras.utils.set_random_seed(self.seed+1)

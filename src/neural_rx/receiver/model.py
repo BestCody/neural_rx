@@ -22,13 +22,19 @@ class PilotHistoryReceiver(tf.keras.Model):
     memory of the LS estimates of earlier TBs. The filter's weights are fitted per UE on the memory (ChannelFilter), so
     the receiver's only trained weights are those of the CGNN."""
 
-    def __init__(self, base_cgnn, layout, history_tbs=7, fit_tbs=3, neighbor_radius=1, state_features=56, **kwargs):
+    def __init__(self, base_cgnn, layout, history_tbs=7, fit_tbs=3, neighbor_radius=1, state_features=56, iterations=2,
+                 **kwargs):
         super().__init__(**kwargs)
-        if int(base_cgnn._num_it) != 2 or type(history_tbs) is not int or history_tbs < fit_tbs:
-            raise ValueError('Pilot history requires K=2 and a memory of at least the fitted TBs')
+        # iterations is 2 for the proposed receiver; the stateless retraining of the Large NRX may use all of its own
+        if (type(iterations) is not int or not 1 <= iterations <= len(base_cgnn._iterations)
+                or int(base_cgnn._num_it) != iterations):
+            raise ValueError('The CGNN iterations differ from those of the backbone')
+        if type(history_tbs) is not int or history_tbs < fit_tbs:
+            raise ValueError('Pilot history requires a memory of at least the fitted TBs')
         if base_cgnn._num_mcss_supported != 1 or base_cgnn._s_init[0]._output_conv.filters != state_features:
             raise ValueError('The memory architecture requires the configured single-MCS backbone width')
         self.base = base_cgnn
+        self.iterations = iterations
         self.history_tbs, self.neighbor_radius = history_tbs, neighbor_radius
         self.channel_filter = ChannelFilter(fit_tbs)
         self.layouts = {}
@@ -48,7 +54,7 @@ class PilotHistoryReceiver(tf.keras.Model):
 
     def optimization_variables(self):
         variables = list(self.base._s_init[0].trainable_variables)
-        for layer in self.base._iterations[:2]:
+        for layer in self.base._iterations[:self.iterations]:
             variables += layer.trainable_variables
         variables += self.base._readout_llrs[0].trainable_variables
         variables += self.base._readout_chest.trainable_variables
@@ -75,11 +81,17 @@ class PilotHistoryReceiver(tf.keras.Model):
             self._preparation_functions[layout.key] = prepare
         return self._preparation_functions[layout.key](observation, history, inputs[3])
 
-    def iterate(self, inputs):
-        """The two CGNN iterations on prepared inputs: LLRs on the grid and the final state."""
-        state = self.base.initialize_state(inputs)
-        for iteration in self.base._iterations[:2]:
+    def iteration_states(self, inputs):
+        """The state after each CGNN iteration on prepared inputs."""
+        state, states = self.base.initialize_state(inputs), []
+        for iteration in self.base._iterations[:self.iterations]:
             state = iteration([state, inputs[1], inputs[3]])
+            states.append(state)
+        return states
+
+    def iterate(self, inputs):
+        """The CGNN iterations on prepared inputs: LLRs on the grid and the final state."""
+        state = self.iteration_states(inputs)[-1]
         return self.base._readout_llrs[0](state), state
 
     def detect_state(self, inputs, noise, history, observation=None, *, preparation=None):

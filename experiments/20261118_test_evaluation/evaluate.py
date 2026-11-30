@@ -5,6 +5,9 @@ Receivers (results/<setting>/<condition>/<name>/episode_NNNNN.npz):
                          src/neural_rx/benchmark/tbler_sweep.py
   pilot_memory_emptied   the same weights with the memory emptied before every TB
   neural_rx_k2_trained   neural_rx with two iterations after stage 1, models/neural_rx_k2_20261117
+  neural_rx_k8_trained   not decoded by default: the Large NRX retrained with eight iterations on our training sequences
+                         (experiments/20261128_large_nrx_training), run with all eight
+  neural_rx_k3_trained   not decoded by default: the same weights, run with three iterations
   pilot_memory_current_tb  ablation, not decoded by default: the proposed receiver's weights, but the filter predicts
                          each pilot from the current TB only. Its memory holds just the TBs on which the filter's
                          weights are fitted, so no estimate of an earlier slot enters the prediction; the fitted
@@ -37,12 +40,23 @@ ROOT = HERE.parents[1]
 SWEEP = ROOT/"experiments/20261104_tbler_sweep/results"
 PC = ROOT/"experiments/20261112_early_retransmission"
 NEURAL_RX = ROOT/"models/neural_rx_k2_20261117/checkpoint_011000"
+LARGE_NRX = ROOT/"experiments/20261128_large_nrx_training/results/nrx_large/finished.json"
 RECEIVERS = {"pilot_memory": "candidate_persistent", "pilot_memory_emptied": "candidate_reset",
-             "neural_rx_k2_trained": "frozen_cold_k2", "pilot_memory_current_tb": "candidate_persistent",
+             "neural_rx_k2_trained": "frozen_cold_k2", "neural_rx_k8_trained": "frozen_cold_k8",
+             "neural_rx_k3_trained": "frozen_cold_k3", "pilot_memory_current_tb": "candidate_persistent",
              "filter_kbest": "candidate_persistent", "wiener_kbest": "candidate_persistent",
              "wiener_slot_kbest": "candidate_persistent"}
 ESTIMATORS = {"filter_kbest": "filter", "wiener_kbest": "wiener", "wiener_slot_kbest": "wiener_slot"}
 DEFAULT = ("pilot_memory", "pilot_memory_emptied", "neural_rx_k2_trained")
+
+
+def retrained_checkpoint(name):
+    """The checkpoint of a retrained stateless NRX (weights in nrx_weights.pkl), or None for the proposed receiver."""
+    if name == "neural_rx_k2_trained":
+        return NEURAL_RX
+    if name in ("neural_rx_k8_trained", "neural_rx_k3_trained"):
+        return Path(json.loads(LARGE_NRX.read_text())["checkpoint"])     # the training's best development checkpoint
+    return None
 
 
 def main():
@@ -102,12 +116,12 @@ def main():
             receivers[name] = FilterKBest(sweep, protocol, tf, ESTIMATORS[name], args.condition, sweep.SCORING_START)
         else:
             receivers[name] = sweep.make_receiver(method, protocol)
-        checkpoint = NEURAL_RX if method == "frozen_cold_k2" else MEMORY
+        checkpoint = retrained_checkpoint(name) or MEMORY
         saved = json.loads((checkpoint/"manifest.json").read_text())
-        weights = checkpoint/("nrx_weights.pkl" if method == "frozen_cold_k2" else "receiver.weights.h5")
+        weights = checkpoint/("receiver.weights.h5" if checkpoint == MEMORY else "nrx_weights.pkl")
         if file_sha256(weights) != saved["files"][weights.name]:
             raise ValueError(f"{name}: weights differ from the checkpoint manifest")
-        if method == "frozen_cold_k2":
+        if checkpoint != MEMORY:
             load_weights(receivers[name].model, str(weights))
             receivers[name]._model_hash = receivers[name].model_checksum(receivers[name].model)
         identity[name] = (np.asarray(file_sha256(weights)), np.asarray(saved["update"]))

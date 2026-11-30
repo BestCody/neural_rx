@@ -138,6 +138,7 @@ class BatchedTrainingExecution:
 
         channel_weight = float(self.trainer.recipe["channel_loss_weight"])
         distillation = float(self.trainer.recipe["distillation_weight"])
+        multiloss = bool(self.trainer.recipe.get("multiloss", False))
         teacher = self.trainer.teacher
 
         # Loss of both receivers. Data term: the binary cross-entropy of the LLRs, against the transmitted bits and,
@@ -146,7 +147,8 @@ class BatchedTrainingExecution:
         # the network's inputs, because that is the only scale the network knows. The proposed receiver refines the
         # LS estimate with the channel filter and the pilot memory before the two CGNN iterations; the retrained
         # two-iteration network uses the LS estimate. The memory of a TB holds the LS estimates of the UE's earlier TBs
-        # in the sequence (bank), and the filter has no trained weights.
+        # in the sequence (bank), and the filter has no trained weights. With multiloss (stateless baseline only), each
+        # term is averaged over the readouts after every CGNN iteration, as in the Large NRX's training.
         @tf.function(input_signature=specs)
         def gradients(targets, current, bank, weights, den, accumulated, totals):
             y, ls, bits, coded, noise, truth = targets
@@ -161,15 +163,24 @@ class BatchedTrainingExecution:
                 soft = tf.sigmoid(mapping.grid_to_coded(teacher._readout_llrs[0](state)))
             with tf.GradientTape(watch_accessed_variables=False) as tape:
                 tape.watch(variables)
-                if baseline:
-                    grid, state = model.iterate(inputs)
+                if baseline and multiloss:
+                    readouts = [(model.base._readout_llrs[0](s), s) for s in model.iteration_states(inputs)]
+                elif baseline:
+                    readouts = [model.iterate(inputs)]
                 else:
                     history = PilotHistory(tf.gather(bank, indices), age, ports, valid)
                     grid, _, state = model.detect_state(inputs, noise, history, observation)
-                logits = mapping.grid_to_coded(grid)
-                bce = tf.reduce_sum(share*per_user_bce(coded, logits))
-                soft_bce = tf.reduce_sum(share*per_user_bce(soft, logits)) if teacher is not None else tf.zeros([])
-                error = tf.reduce_sum(share*tf.reduce_mean(tf.square(model.channel_estimate(state)-truth), [2, 3, 4]))
+                    readouts = [(grid, state)]
+                bce, soft_bce, error = [], [], []
+                for grid, state in readouts:
+                    logits = mapping.grid_to_coded(grid)
+                    bce.append(tf.reduce_sum(share*per_user_bce(coded, logits)))
+                    soft_bce.append(tf.reduce_sum(share*per_user_bce(soft, logits)) if teacher is not None
+                                    else tf.zeros([]))
+                    error.append(tf.reduce_sum(share*tf.reduce_mean(tf.square(model.channel_estimate(state)-truth),
+                                                                    [2, 3, 4])))
+                bce, soft_bce, error = (tf.add_n(terms)/len(terms) if len(terms) > 1 else terms[0]
+                                        for terms in (bce, soft_bce, error))
                 loss = (1.-distillation)*bce+distillation*soft_bce+channel_weight*error
             grads = tape.gradient(loss, variables, unconnected_gradients=tf.UnconnectedGradients.ZERO)
             tf.debugging.assert_all_finite(loss, "Nonfinite training loss")

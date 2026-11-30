@@ -1,0 +1,36 @@
+{
+  "phase": "development",
+  "config": "nrx_large_qpsk.cfg",
+  "checkpoint": "/home/h3lou/neural_rx/models/nrx_large_qpsk_k8_20261128/checkpoint_002000",
+  "update": 2000,
+  "method": "retrained eight-iteration Large NRX (benchmark frozen_cold_k8 adapter, retrained weights)",
+  "weights_sha256": "240411a93442dc38e51f5fd8e5753d3bd3afa7605bb59cdcd4f0658e9415e314",
+  "bank_sha256": "8ecb917d0b53c8cb46e56d9473378604edd4e7ef49dc4c61dbcea0bcfc77572e",
+  "preflight": {
+    "frozen_reference_artifacts_unchanged": true,
+    "frozen_reference_deterministic_replay": true,
+    "frozen_reference_finite_outputs": true,
+    "frozen_references_paired": true
+  },
+  "protocol_sha256": "939ac2616c8f779bc5848f2425bea5651a439647f35fc03f34f2010b03ab58e2",
+  "episodes_per_condition": 32,
+  "summary": {
+    "candidate_persistent": {
+      "core_tbler": 0.17075,
+      "core_errors": 2049,
+      "core_blocks": 12000,
+      "per_condition_tbler": {
+        "historical_tdl_b100": 0.15364583333333334,
+        "historical_tdl_c300": 0.181640625,
+        "natural_umi": 0.17545572916666666,
+        "natural_uma": 0.16569010416666666,
+        "controlled_topology_change": 0.09147135416666667,
+        "schedule_gap_reentry": 0.25862068965517243,
+        "close_los": 0.14453125,
+        "near_far": 0.056966145833333336
+      }
+    }
+  },
+  "raw_sha256": "c9ac20f00c4bdd4f53df01824099d5953e72f25a950d3699d5147f90ffdbf209",
+  "result_sha256": "63179756e6a6238707288ce7ba3f9cc263c6f40dfc2d0f116c9c438841a7f443"
+}

@@ -9,6 +9,9 @@ Receivers:
   pilot_memory, pilot_memory_emptied   the proposed receiver (stage 2's best checkpoint), with and without its memory
   neural_rx_k2_trained                 the Large NRX retrained with two iterations (stage 1's best checkpoint)
   frozen_cold_k2, frozen_cold_k3, frozen_cold_k8   the released Large NRX of this MCS with 2, 3, and 8 iterations
+  neural_rx_k8_trained, neural_rx_k3_trained   not decoded by default: the Large NRX of this MCS retrained with eight
+                                       iterations on our training sequences (experiments/20261128_large_nrx_training),
+                                       run with eight and with three iterations
   baseline_lslin_lmmse, baseline_lmmse_kbest, baseline_perf_csi_kbest   the classical receivers of the sweep
 Each episode is generated once and decoded by every receiver whose result is missing, exactly as in the sweep.
 
@@ -34,7 +37,18 @@ RECEIVERS = {"pilot_memory": "candidate_persistent", "pilot_memory_emptied": "ca
              "neural_rx_k2_trained": "frozen_cold_k2", "frozen_cold_k2": "frozen_cold_k2",
              "frozen_cold_k3": "frozen_cold_k3", "frozen_cold_k8": "frozen_cold_k8",
              "baseline_lslin_lmmse": "baseline_lslin_lmmse", "baseline_lmmse_kbest": "baseline_lmmse_kbest",
-             "baseline_perf_csi_kbest": "baseline_perf_csi_kbest"}
+             "baseline_perf_csi_kbest": "baseline_perf_csi_kbest",
+             "neural_rx_k8_trained": "frozen_cold_k8", "neural_rx_k3_trained": "frozen_cold_k3"}
+LARGE_NRX = ("neural_rx_k8_trained", "neural_rx_k3_trained")
+DEFAULT = [name for name in RECEIVERS if name not in LARGE_NRX]
+
+
+def large_nrx_checkpoint(config):
+    """The best development checkpoint of the Large NRX retrained with eight iterations for this configuration."""
+    finished = ROOT/"experiments/20261128_large_nrx_training/results"/Path(config).stem/"finished.json"
+    if not finished.is_file():
+        raise SystemExit(f"the eight-iteration retraining of {config} has not finished")
+    return Path(json.loads(finished.read_text())["checkpoint"])
 
 
 def best_checkpoint(config, stage):
@@ -52,7 +66,7 @@ def main():
     parser.add_argument("--gpu", type=int, default=0)
     parser.add_argument("--first-episode", type=int, default=0)
     parser.add_argument("--last-episode", type=int, default=32)
-    parser.add_argument("--receivers", nargs="+", choices=tuple(RECEIVERS), default=list(RECEIVERS))
+    parser.add_argument("--receivers", nargs="+", choices=tuple(RECEIVERS), default=DEFAULT)
     args = parser.parse_args()
     os.environ["CUDA_VISIBLE_DEVICES"] = str(args.gpu)
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
@@ -96,6 +110,14 @@ def main():
         receivers[name] = sweep.make_receiver(RECEIVERS[name], protocol, covariance)
         if name == "neural_rx_k2_trained":
             weights = best_checkpoint(args.config, 1)/"nrx_weights.pkl"
+            load_weights(receivers[name].model, str(weights))
+            receivers[name]._model_hash = receivers[name].model_checksum(receivers[name].model)
+            identity[name] = file_sha256(weights)
+        elif name in LARGE_NRX:
+            checkpoint = large_nrx_checkpoint(args.config)
+            weights = checkpoint/"nrx_weights.pkl"
+            if file_sha256(weights) != json.loads((checkpoint/"manifest.json").read_text())["files"][weights.name]:
+                raise ValueError(f"{name}: weights differ from the checkpoint manifest")
             load_weights(receivers[name].model, str(weights))
             receivers[name]._model_hash = receivers[name].model_checksum(receivers[name].model)
             identity[name] = file_sha256(weights)

@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CORE = ("natural_umi", "controlled_topology_change", "schedule_gap_reentry")
 NEW = ("pilot_memory", "pilot_memory_emptied", "neural_rx_k2_trained")
+RETRAINED = ("neural_rx_k8_trained", "neural_rx_k3_trained")    # included once all of their sequences are decoded
 STORED = ("frozen_cold_k2", "frozen_cold_k3", "frozen_cold_k8", "baseline_lslin_lmmse", "baseline_lmmse_kbest",
           "baseline_perf_csi_kbest")
 
@@ -29,6 +30,8 @@ def main():
         report[name] = {}
         for condition in CORE:
             new = {receiver: summary[condition][receiver] for receiver in NEW}
+            new.update({r: summary[condition][r] for r in RETRAINED if r in summary[condition]
+                        and summary[condition][r]["episodes"] == new[NEW[0]]["episodes"]})
             if name == "no_power_control":
                 others = {m: stored[condition][m]["snr_at_10pct_db"] for m in STORED}
                 if any(v["blocks"] != stored[condition]["frozen_cold_k2"]["blocks"] for v in new.values()):
@@ -44,7 +47,8 @@ def main():
                 "crc_disagreements": {r: v["crc_disagreements"] for r, v in new.items()}}
     (HERE/"results/summary.json").write_text(json.dumps(report, indent=1))
     labels = {"pilot_memory": "ours", "pilot_memory_emptied": "ours, memory emptied", "neural_rx_k2_trained":
-              "neural_rx 2 it, trained", "frozen_cold_k2": "neural_rx 2 it, released", "frozen_cold_k3":
+              "neural_rx 2 it, trained", "neural_rx_k8_trained": "neural_rx 8 it, trained", "neural_rx_k3_trained":
+              "neural_rx 3 it, trained", "frozen_cold_k2": "neural_rx 2 it, released", "frozen_cold_k3":
               "neural_rx 3 it", "frozen_cold_k8": "neural_rx 8 it", "baseline_lslin_lmmse": "LS + LMMSE",
               "baseline_lmmse_kbest": "LMMSE + K-Best", "baseline_perf_csi_kbest": "perfect CSI + K-Best"}
     for name in report:

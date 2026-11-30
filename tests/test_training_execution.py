@@ -204,6 +204,85 @@ class FullHistoryTrainingTests(unittest.TestCase):
                     np.testing.assert_allclose(a, b, rtol=3e-3, atol=1e-5)
                 self.assertGreater(metrics[1], 0.)
 
+    def test_stateless_multiloss_trains_every_iteration_on_the_mean_of_their_readout_losses(self):
+        from test_memory_receiver import inputs, pilot_layout
+        from neural_rx.backbone.cgnn import CGNN
+        from neural_rx.receiver.model import PilotHistoryReceiver
+        from neural_rx.receiver.training import BASELINE, cgnn_iterations, per_user_bce
+        recipe = json.loads((Path(__file__).resolve().parents[1]/"config/memory_training.json").read_text())
+        self.assertEqual(cgnn_iterations(recipe), 2)
+        for change in ({"cgnn_iterations": 8}, {"multiloss": True}):
+            with self.assertRaisesRegex(ValueError, "two CGNN iterations"):
+                cgnn_iterations(dict(recipe, **change))
+        self.assertEqual(cgnn_iterations(dict(recipe, receiver_variant=BASELINE, cgnn_iterations=8, multiloss=True)), 8)
+        tf.keras.utils.set_random_seed(206)
+        tf32 = tf.config.experimental.tensor_float_32_execution_enabled()
+        self.addCleanup(tf.config.experimental.enable_tensor_float_32_execution, tf32)
+        tf.config.experimental.enable_tensor_float_32_execution(False)
+        iterations = 3
+        base = CGNN(num_bits_per_symbol=[4], num_rx_ant=4, num_it=iterations, d_s=56,
+            num_units_init=[128, 128], num_units_agg=[[64]]*iterations,
+            num_units_state=[[128, 128]]*iterations, num_units_readout=[128],
+            layer_type_dense="dense", layer_type_conv="sepconv", layer_type_readout="dense", training=False)
+        base(inputs())
+        with self.assertRaisesRegex(ValueError, "iterations differ"):
+            PilotHistoryReceiver(base, pilot_layout(1)[0])
+        model = PilotHistoryReceiver(base, pilot_layout(1)[0], iterations=iterations)
+        variables = model.optimization_variables()
+        trained = {v.ref() for v in variables}
+        for layer in base._iterations:
+            self.assertTrue(all(v.ref() in trained for v in layer.trainable_variables))
+        layout = model.layouts[(2, 12, 4)]
+        positions = layout.code_positions
+        def gather(grid):
+            return tf.gather(tf.reshape(grid, [tf.shape(grid)[0], 2, -1, grid.shape[-1]]), positions, axis=2)
+        def mapping(grid):
+            return tf.reshape(gather(grid), [tf.shape(grid)[0], 2, -1])
+        def prepare(receiver, y, ls, active):
+            return [y, tf.zeros([2, 12, 4, 2]), ls, active, tf.ones([tf.shape(y)[0], 2, 1])]
+        coded_length = len(positions)*4
+        rng = np.random.RandomState(28)
+        packets = []
+        for length in (5, 3):
+            ids = np.tile([[[0, 1]]], [1, length, 1]).astype(np.int32)
+            active = np.ones_like(ids, np.float32)
+            active[:, 1, 0] = 0
+            coded = rng.randint(2, size=[1, length, 2, coded_length]).astype(np.float32)
+            packets.append(dict(y=rng.normal(size=[1, length, 12, 4, 8]).astype(np.float32),
+                                ls=rng.normal(size=[1, length, 2, 12, 4, 8]).astype(np.float32),
+                                bits=coded[..., :coded_length//2].copy(), no=np.full([1, length], .1, np.float32),
+                                active=active, ue_ids=ids, h=rng.normal(size=[1, length, 2, 12, 4, 8]).astype(np.float32),
+                                coded=coded, metadata={}))
+        den = sum(p["active"][0].sum() for p in packets)
+        with tf.GradientTape() as tape:
+            total = tf.constant(0.)
+            for packet in packets:
+                for t in range(packet["active"].shape[1]):
+                    active = packet["active"][:, t]
+                    sample = prepare(None, packet["y"][:, t], packet["ls"][:, t], active)
+                    truth = packet["h"][:, t]*model.base.input_scale(sample[0])[:, None]
+                    loss = 0.
+                    for state in model.iteration_states(sample):
+                        logits = mapping(base._readout_llrs[0](state))
+                        loss += (per_user_bce(packet["coded"][:, t], logits)
+                                 +.3*tf.reduce_mean(tf.square(model.channel_estimate(state)-truth), [2, 3, 4]))
+                    total += tf.reduce_sum(active*loss/iterations)/den
+        expected = tape.gradient(total, variables, unconnected_gradients=tf.UnconnectedGradients.ZERO)
+        receiver = SimpleNamespace(_neural_rx=None)
+        trainer = SimpleNamespace(model=model, variant=BASELINE, optimization_variables=variables,
+            contexts={1: (None, SimpleNamespace(_receiver=receiver))}, manager=MemoryPolicy(4, 7, 8),
+            recipe={"channel_loss_weight": .3, "distillation_weight": 0., "multiloss": True}, teacher=None)
+        with mock.patch('neural_rx.receiver.training_execution.prepare_cgnn_inputs', prepare), \
+             mock.patch('neural_rx.receiver.training_execution.OneLayerGridCodeMap',
+                        return_value=SimpleNamespace(grid_to_coded=mapping, gather_stream_grid=gather,
+                                                     num_data_symbols=len(positions), bits_per_symbol=4)):
+            actual, metrics, _, used_den = BatchedTrainingExecution(trainer, 4).run(1, packets)
+        self.assertEqual(used_den, den)
+        np.testing.assert_allclose(metrics[0], total, rtol=1e-5, atol=2e-6)
+        for a, b in zip(actual, expected, strict=True):
+            np.testing.assert_allclose(a, b, rtol=1e-3, atol=1e-6)
+        self.assertTrue(all(np.any(np.asarray(a) != 0) for a in actual))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -11,13 +11,17 @@
     "frozen_cold_k8": 4.889363128741788,
     "baseline_lslin_lmmse": 7.285211861261061,
     "baseline_lmmse_kbest": 4.765556743202237,
-    "baseline_perf_csi_kbest": 4.279801735821831
+    "baseline_perf_csi_kbest": 4.279801735821831,
+    "neural_rx_k8_trained": 4.837463288437912,
+    "neural_rx_k3_trained": 5.078657569252785
    },
    "incomplete": [],
    "memory_gain_db": 0.9210790331715124,
    "lead_over_retrained_db": 0.7861047586909535,
    "lead_over_three_iterations_db": 0.4863348820613691,
    "behind_eight_iterations_db": -0.1859930763650297,
+   "lead_over_retrained_three_iterations_db": 0.3752875168760266,
+   "behind_retrained_eight_iterations_db": -0.13409323606115375,
    "retraining_gain_db": 0.14099366619731768
   },
   "controlled_topology_change": {
@@ -30,13 +34,17 @@
     "frozen_cold_k8": 4.740253054154587,
     "baseline_lslin_lmmse": 7.404138610685983,
     "baseline_lmmse_kbest": 4.527993812231158,
-    "baseline_perf_csi_kbest": 4.139004557687307
+    "baseline_perf_csi_kbest": 4.139004557687307,
+    "neural_rx_k8_trained": 4.727478737974484,
+    "neural_rx_k3_trained": 5.085037594065119
    },
    "incomplete": [],
    "memory_gain_db": 0.9829084735240485,
    "lead_over_retrained_db": 0.8366119459654842,
    "lead_over_three_iterations_db": 0.6572782305494247,
    "behind_eight_iterations_db": -0.24886987738595767,
+   "lead_over_retrained_three_iterations_db": 0.5936544172964897,
+   "behind_retrained_eight_iterations_db": -0.23609556120585484,
    "retraining_gain_db": 0.0971275720682856
   },
   "schedule_gap_reentry": {
@@ -49,13 +57,17 @@
     "frozen_cold_k8": 5.912825700504246,
     "baseline_lslin_lmmse": 8.021818686516042,
     "baseline_lmmse_kbest": 5.960820399424805,
-    "baseline_perf_csi_kbest": 4.522168913236515
+    "baseline_perf_csi_kbest": 4.522168913236515,
+    "neural_rx_k8_trained": 5.659899646335459,
+    "neural_rx_k3_trained": 6.174989800284582
    },
    "incomplete": [],
    "memory_gain_db": 0.7437392652305581,
    "lead_over_retrained_db": 0.7034354246991867,
    "lead_over_three_iterations_db": 0.6426004002156143,
    "behind_eight_iterations_db": -0.21802508542085697,
+   "lead_over_retrained_three_iterations_db": 0.48018918520119236,
+   "behind_retrained_eight_iterations_db": 0.03490096874793025,
    "retraining_gain_db": 0.1706130186309336
   }
  },
@@ -70,13 +82,17 @@
     "frozen_cold_k8": -0.16575676190552285,
     "baseline_lslin_lmmse": 2.0497621979995113,
     "baseline_lmmse_kbest": -0.3754213459135056,
-    "baseline_perf_csi_kbest": -0.8774857689560703
+    "baseline_perf_csi_kbest": -0.8774857689560703,
+    "neural_rx_k8_trained": -0.19911083640165544,
+    "neural_rx_k3_trained": 0.12649891504235874
    },
    "incomplete": [],
    "memory_gain_db": 0.9467746538869658,
    "lead_over_retrained_db": 0.8454992036742893,
    "lead_over_three_iterations_db": 0.7244056971312652,
    "behind_eight_iterations_db": -0.4196246295860557,
+   "lead_over_retrained_three_iterations_db": 0.7118803065339373,
+   "behind_retrained_eight_iterations_db": -0.3862705550899231,
    "retraining_gain_db": 0.04043813089428955
   },
   "controlled_topology_change": {
@@ -89,13 +105,17 @@
     "frozen_cold_k8": 0.10464363172055785,
     "baseline_lslin_lmmse": 2.409850488978251,
     "baseline_lmmse_kbest": -0.17661508377085378,
-    "baseline_perf_csi_kbest": -0.6187506189506251
+    "baseline_perf_csi_kbest": -0.6187506189506251,
+    "neural_rx_k8_trained": 0.0759438931654237,
+    "neural_rx_k3_trained": 0.3648384023539104
    },
    "incomplete": [],
    "memory_gain_db": 0.9191253793612407,
    "lead_over_retrained_db": 0.7779908062528785,
    "lead_over_three_iterations_db": 0.653591227097932,
    "behind_eight_iterations_db": -0.3755092514170512,
+   "lead_over_retrained_three_iterations_db": 0.6357040220504038,
+   "behind_retrained_eight_iterations_db": -0.3468095128619171,
    "retraining_gain_db": 0.06076990578277586
   },
   "schedule_gap_reentry": {
@@ -108,13 +128,17 @@
     "frozen_cold_k8": 0.16126519525881794,
     "baseline_lslin_lmmse": 2.4371432349379267,
     "baseline_lmmse_kbest": 0.04225820687100003,
-    "baseline_perf_csi_kbest": -0.7459426443270596
+    "baseline_perf_csi_kbest": -0.7459426443270596,
+    "neural_rx_k8_trained": 0.1261143779230093,
+    "neural_rx_k3_trained": 0.4130394181829717
    },
    "incomplete": [],
    "memory_gain_db": 0.8410995207509087,
    "lead_over_retrained_db": 0.7567987401851679,
    "lead_over_three_iterations_db": 0.596147507506769,
    "behind_eight_iterations_db": -0.3028552161511711,
+   "lead_over_retrained_three_iterations_db": 0.5546294390753248,
+   "behind_retrained_eight_iterations_db": -0.26770439881536245,
    "retraining_gain_db": 0.04843424267679486
   }
  }

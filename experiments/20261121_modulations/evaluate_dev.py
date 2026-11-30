@@ -13,8 +13,10 @@ import os
 from pathlib import Path
 
 
-def development_bank(config, anchors, episode_cache, episodes, tf):
-    """The development protocol, plan, and cached episode bank of a radio configuration, as in the 16-QAM checks."""
+def development_bank(config, anchors, episode_cache, episodes, tf, reference="frozen_cold_k2"):
+    """The development protocol, plan, and cached episode bank of a radio configuration, as in the 16-QAM checks.
+    reference: the stateless adapter that is scored, frozen_cold_k8 for the retrained eight-iteration Large NRX
+    (experiments/20261128_large_nrx_training); the cached episodes do not depend on it."""
     from neural_rx.backbone import E2E_Model, Parameters
     from neural_rx.benchmark.candidate import pretrained_checkpoint
     from neural_rx.benchmark.episodes import CachedScenarioBank, scenario_identity
@@ -31,8 +33,9 @@ def development_bank(config, anchors, episode_cache, episodes, tf):
     protocol, plan = protocol_and_plan("development", 132, episodes, artifact["conditions"],
                                        config_name=config)
     # As in the 16-QAM development checks of both stages, so that both stages score the same cached episodes.
-    protocol["methods"] = protocol["methods"]+["frozen_cold_k2"]
-    protocol["execution"]["accuracy_reference_methods"] = ["frozen_cold_k2"]
+    if reference not in protocol["methods"]:
+        protocol["methods"] = protocol["methods"]+[reference]
+    protocol["execution"]["accuracy_reference_methods"] = [reference]
     rt_banks = load_ray_traced_banks(protocol, plan)
     if rt_banks:
         raise ValueError("The development conditions are not expected to include ray-traced channels")
