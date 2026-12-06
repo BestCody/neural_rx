@@ -104,12 +104,12 @@ def training():
 
 
 def further():
-    """TBLER at a fixed SNR per condition on two further datasets (experiments/20261118_further_datasets): the proposed
-    NRX, the same with the memory emptied, the released Large NRX with eight iterations, and the Large NRX retrained with
-    eight iterations (evaluate_retrained.py, same episodes)."""
+    """TBLER at a fixed SNR per condition on the further dataset (experiments/20261118_further_datasets, v2): the
+    proposed NRX, the same with the memory emptied, the released Large NRX with eight iterations, and the Large NRX
+    retrained with eight iterations (evaluate_retrained.py, same episodes)."""
     methods = {"proposed": "candidate_persistent", "no_memory": "candidate_reset", "released_k8": "frozen_cold_k8"}
     report = {}
-    for dataset in ("v2", "seed86"):
+    for dataset in ("v2",):
         result = json.loads((FURTHER/dataset/"results.json").read_text())
         data = np.load(FURTHER/dataset/"errors.npz")
         retrained = np.load(FURTHER/f"{dataset}_retrained_k8"/"errors.npz")

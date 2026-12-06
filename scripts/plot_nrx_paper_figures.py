@@ -134,7 +134,7 @@ def tbler_curves(summary, size=(7, 2.4), out=None):
 
 def memory_gain(numbers, out=None):
     gains = numbers
-    fig, ax = plt.subplots(figsize=(3.3, 1.3))
+    fig, ax = plt.subplots(figsize=(3.3, 1.45))
     bars = ax.bar(list(gains), list(gains.values()), width=.55, color=PINK)
     ax.bar_label(bars, fmt="%.2f", fontsize=7, padding=1.5)
     ax.set_xlabel("Doppler shift [Hz]", fontsize=7.5, labelpad=1)

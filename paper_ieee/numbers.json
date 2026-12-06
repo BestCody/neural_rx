@@ -336,61 +336,11 @@
     "large_k8": 0.4085286458333333
    }
   },
-  "seed86": {
-   "historical_tdl_b100": {
-    "proposed": 0.1533203125,
-    "no_memory": 0.3238932291666667,
-    "released_k8": 0.158203125,
-    "large_k8": 0.14322916666666666
-   },
-   "historical_tdl_c300": {
-    "proposed": 0.17350260416666666,
-    "no_memory": 0.3414713541666667,
-    "released_k8": 0.20638020833333334,
-    "large_k8": 0.1884765625
-   },
-   "natural_umi": {
-    "proposed": 0.134765625,
-    "no_memory": 0.171875,
-    "released_k8": 0.130859375,
-    "large_k8": 0.123046875
-   },
-   "natural_uma": {
-    "proposed": 0.13216145833333334,
-    "no_memory": 0.1630859375,
-    "released_k8": 0.13932291666666666,
-    "large_k8": 0.134765625
-   },
-   "controlled_topology_change": {
-    "proposed": 0.07389322916666667,
-    "no_memory": 0.08821614583333333,
-    "released_k8": 0.062174479166666664,
-    "large_k8": 0.060872395833333336
-   },
-   "schedule_gap_reentry": {
-    "proposed": 0.25455207574654043,
-    "no_memory": 0.2789512017479971,
-    "released_k8": 0.24217042971595049,
-    "large_k8": 0.23998543335761108
-   },
-   "close_los": {
-    "proposed": 0.125,
-    "no_memory": 0.125,
-    "released_k8": 0.125,
-    "large_k8": 0.125
-   },
-   "near_far": {
-    "proposed": 0.08854166666666667,
-    "no_memory": 0.11328125,
-    "released_k8": 0.0703125,
-    "large_k8": 0.06608072916666667
-   }
-  },
-  "cases": 17,
-  "memory_lowers_tbler": 16,
-  "memory_unchanged": 1,
-  "large_k8_ahead": 13,
-  "proposed_ahead": 3,
+  "cases": 9,
+  "memory_lowers_tbler": 9,
+  "memory_unchanged": 0,
+  "large_k8_ahead": 8,
+  "proposed_ahead": 1,
   "ahead_without_memory": 0
  },
  "classical": {

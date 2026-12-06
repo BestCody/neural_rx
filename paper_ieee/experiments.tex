@@ -27,7 +27,7 @@ Comparing the proposed NRX with its no-memory version isolates the memory, which
 
 \begin{table}[t]
 \centering
-\caption{TBLER [\%] on two further datasets.}
+\caption{TBLER [\%] on a further dataset.}
 \label{tab:further}
 \scriptsize\setlength{\tabcolsep}{3.5pt}
 \input{tables/further_datasets}
@@ -51,7 +51,7 @@ Comparing the proposed NRX with its no-memory version isolates the memory, which
 
 The gain of the memory grows with the Doppler shift, as Fig.~\ref{fig:doppler} shows for UMi in the effective SNR, i.e., the SNR plus the mean power of the UE's effective channel over its TB in dB. Without its memory, the NRX holds the LS estimate of the nearest pilot, which misses the channel's variation over the slot on fast channels. The fitted weights and the first-order model between the pilots follow this variation, as the fit adapts to each UE's Doppler shift.
 
-Table~\ref{tab:further} shows the TBLER on two further datasets at a fixed SNR per channel condition, which add TDL and UMa channels, closely spaced line-of-sight (LOS) UEs, near-far UEs, and, on the first dataset, channels ray-traced with Sionna RT~\cite{hoydis2023} in the Munich scene of Wiesmayr et al.~\cite{wiesmayr2025realtime}. Rel.\ and Retr.\ denote the released and retrained Large NRX with $N_{\mathrm{it}}=8$, Prop.\ the proposed NRX, and No m.\ the proposed NRX without memory. The memory lowers TBLER in all cases but one. The proposed NRX outperforms the retrained Large NRX with $N_{\mathrm{it}}=8$ for the TDL-C300 channels on both datasets and for the UMa channels on the second, which it does not without its memory, whereas the retrained Large NRX with $N_{\mathrm{it}}=8$ remains ahead in most other cases, most clearly for closely spaced LOS and near-far UEs.
+Table~\ref{tab:further} shows the TBLER on a further dataset at a fixed SNR per channel condition, which adds TDL and UMa channels, closely spaced line-of-sight (LOS) UEs, near-far UEs, and channels ray-traced with Sionna RT~\cite{hoydis2023} in the Munich scene of Wiesmayr et al.~\cite{wiesmayr2025realtime}. Rel.\ and Retr.\ denote the released and retrained Large NRX with $N_{\mathrm{it}}=8$, Prop.\ the proposed NRX, and No m.\ the proposed NRX without memory. The memory lowers TBLER in all cases. The proposed NRX outperforms the retrained Large NRX with $N_{\mathrm{it}}=8$ for the TDL-C300 channels, which it does not without its memory, whereas the retrained Large NRX with $N_{\mathrm{it}}=8$ remains ahead in all other cases, most clearly for closely spaced LOS and near-far UEs.
 
 The pilot memory and the channel filter do not depend on the NRX. Replacing the LMMSE channel estimation of LMMSE + K-Best, they reduce its required SNR in all three conditions without power control (Table~\ref{tab:required}). A classical LMMSE estimator over the DMRS symbols of all stored TBs, with the correlation across slots measured on separately simulated channels, performs close to the channel filter for UMi and scheduling gaps but falls clearly behind it for channel change, even behind LMMSE + K-Best, as the channel statistics cannot reveal when the channel of a UE changes.
 

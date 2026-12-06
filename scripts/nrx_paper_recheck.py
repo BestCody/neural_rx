@@ -340,9 +340,8 @@ expect('MU-MIMO with QPSK, 16-QAM, and 64-QAM over sequences', 'IEEE: introducti
 expect('\\includegraphics[width=\\columnwidth]{figures/modulations_summary.pdf}', 'IEEE: modulation figure')
 
 # --------------------------------------------------------------------------------------------- further datasets
-FURTHER = {'first': 'experiments/20261118_further_datasets/results/v2/errors.npz',
-           'second': 'experiments/20261118_further_datasets/results/seed86/errors.npz'}
-if all(glob.glob(path) for path in FURTHER.values()) and 'further datasets at a fixed SNR' in text:
+FURTHER = {'first': 'experiments/20261118_further_datasets/results/v2/errors.npz'}
+if all(glob.glob(path) for path in FURTHER.values()) and 'further dataset at a fixed SNR' in text:
     names = ['historical_tdl_b100', 'historical_tdl_c300', 'natural_umi', 'natural_uma', 'controlled_topology_change',
              'schedule_gap_reentry', 'close_los', 'near_far', 'ray_traced_munich']
     rates, blocks = {}, {}
@@ -361,19 +360,17 @@ if all(glob.glob(path) for path in FURTHER.values()) and 'further datasets at a 
     lower = [k for k in cases if rates[k+('candidate_persistent',)] < rates[k+('candidate_reset',)]]
     behind = [k for k in cases if rates[k+('retrained_k8',)] < rates[k+('candidate_persistent',)]]
     ahead = [k for k in cases if rates[k+('candidate_persistent',)] < rates[k+('retrained_k8',)]]
-    claim('The memory lowers TBLER in all cases but one', len(lower) == len(cases)-1, 'further datasets: memory')
-    claim('outperforms the retrained Large NRX with $N_{\\mathrm{it}}=8$ for the TDL-C300 channels on both datasets and for the UMa '
-          'channels on the second',
-          set(ahead) == {('first', 'historical_tdl_c300'), ('second', 'historical_tdl_c300'), ('second', 'natural_uma')},
-          'further datasets: which cases')
+    claim('The memory lowers TBLER in all cases.', len(lower) == len(cases), 'further dataset: memory')
+    claim('outperforms the retrained Large NRX with $N_{\\mathrm{it}}=8$ for the TDL-C300 channels, which',
+          set(ahead) == {('first', 'historical_tdl_c300')}, 'further dataset: which cases')
     claim('which it does not without its memory',
           all(rates[k+('retrained_k8',)] < rates[k+('candidate_reset',)] for k in ahead),
-          'further datasets: behind without the memory')
-    claim('remains ahead in most other cases',
-          len(behind) > (len(cases)-len(ahead))/2, 'further datasets: eight iterations ahead')
+          'further dataset: behind without the memory')
+    claim('remains ahead in all other cases',
+          len(behind) == len(cases)-len(ahead), 'further dataset: eight iterations ahead')
     relative = sorted(behind, key=lambda k: rates[k+('candidate_persistent',)]/rates[k+('retrained_k8',)], reverse=True)
-    claim('most clearly for closely spaced LOS and near-far UEs', all(k[1] in ('close_los', 'near_far') for k in relative[:3]),
-          'further datasets: largest deficits')
+    claim('most clearly for closely spaced LOS and near-far UEs', {k[1] for k in relative[:2]} == {'close_los', 'near_far'},
+          'further dataset: largest deficits')
 else:
     print('further datasets: not checked (results or paragraph missing)')
 

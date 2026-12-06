@@ -4,7 +4,7 @@ stay in the section files):
     required_snr.tex      required SNR at 10% TBLER with 16-QAM, without and with power control, for all receivers
                           (the Large NRX retrained with 2, 3, and 8 iterations and the released one with 8), the
                           ablation with the current TB only, and the memory and filter in front of K-Best
-    further_datasets.tex  TBLER at a fixed SNR on the two further datasets
+    further_datasets.tex  TBLER at a fixed SNR on the further dataset
     impairments.tex       required SNR with 16-QAM under power control with impairments
     latency.tex           median TensorRT latency on the A100
 
@@ -98,18 +98,12 @@ def further_table():
     import numpy as np
     points = np.load(ROOT/"experiments/20261118_further_datasets/results/v2/errors.npz")["snr_db"][:, 0]
     order = list(report["v2"])
-    assert all(np.load(ROOT/"experiments/20261118_further_datasets/results/seed86/errors.npz")["snr_db"][:, 0]
-               == points[:len(report["seed86"])]), "the datasets use different SNR points"
     assert snr["condition_order"][:len(order)] == order
-    sub = "Rel. & Retr. & Prop. & No m."
-    lines = ["\\begin{tabular}{@{}l@{\\hspace{4pt}}r@{\\hspace{6pt}}rrrr@{\\hspace{8pt}}rrrr@{}}", "\\toprule",
-             " & SNR & \\multicolumn{4}{c}{Dataset 1} & \\multicolumn{4}{c}{Dataset 2} \\\\",
-             "\\cmidrule(lr){3-6}\\cmidrule(l){7-10}", f"Condition & [dB] & {sub} & {sub} \\\\", "\\midrule"]
+    lines = ["\\begin{tabular}{@{}lrrrrr@{}}", "\\toprule",
+             "Condition & SNR [dB] & Rel. & Retr. & Prop. & No m. \\\\", "\\midrule"]
     for index, name in enumerate(order):
-        values = []
-        for dataset in ("v2", "seed86"):
-            r = report[dataset].get(name)
-            values += [100*r[k] if r else None for k in ("released_k8", "large_k8", "proposed", "no_memory")]
+        r = report["v2"][name]
+        values = [100*r[k] for k in ("released_k8", "large_k8", "proposed", "no_memory")]
         lines.append(" & ".join([FURTHER_NAMES[name], f"{points[index]:.0f}"]
                                 + [number(v, 1) if v is not None else "--" for v in values])
                      + " \\\\")

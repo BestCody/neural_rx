@@ -73,7 +73,7 @@ def modulations_summary():
 
 if __name__ == "__main__":
     architecture()
-    tbler_curves(load_summary(), size=(7, 2.35), out=OUT)
+    tbler_curves(load_summary(), size=(7, 2.5), out=OUT)
     required = json.loads((TRAINED/"doppler.json").read_text())["required_effective_snr_db"]
     memory_gain({g: required["pilot_memory_emptied"][g]-required["pilot_memory"][g] for g in ("0-50", "50-175", "175-400")}, out=OUT)
     table = modulations_summary()
