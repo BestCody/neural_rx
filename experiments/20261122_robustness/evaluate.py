@@ -1,14 +1,12 @@
 """TBLER of the November 2026 16-QAM receivers on the sequences of banks.py, with closed-loop power control, on the
-SNR grid of the power-control evaluation (experiments/20261112_early_retransmission, run_receivers_pc.py).
+SNR grid of the power-control evaluation (experiments/20261112_power_control, run_receivers_pc.py).
 
 Tests:
-  tdd_dddsu, tdd_dddddddsuu   uplink slots of a TDD pattern (banks.TDDBank)
-  cfo                         a carrier frequency offset of +-0.1 ppm per UE (banks.FrequencyOffsetBank)
+  tdd_dddsu   the uplink slots of the TDD pattern DDDSU (banks.TDDBank)
+  cfo         a carrier frequency offset of +-0.1 ppm per UE (banks.FrequencyOffsetBank)
 Receivers (results/<test>/<condition>/<receiver>/episode_NNNNN.npz):
   pilot_memory            the proposed receiver as published: the memory gets each TB's true slot index, so an entry's
                           age is the time since its slot, and entries older than eight slots (4 ms) are left out
-  pilot_memory_uplink     the same weights, but the memory counts the UE's uplink slots, as if they were back to back,
-                          so the eight-slot limit spans eight uplink slots; only differs from pilot_memory with TDD
   pilot_memory_emptied    the same weights with the memory emptied before every TB
   neural_rx_k2_trained    the Large NRX retrained with two iterations (stage 1), models/neural_rx_k2_20261117
 
@@ -26,9 +24,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 NEURAL_RX = ROOT/"models/neural_rx_k2_20261117/checkpoint_011000"
 PC_GRID = (-2, -1.5, -1, -.5, 0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8, 10)   # run_receivers_pc.py
-RECEIVERS = {"pilot_memory": "candidate_persistent", "pilot_memory_uplink": "candidate_persistent",
-             "pilot_memory_emptied": "candidate_reset", "neural_rx_k2_trained": "frozen_cold_k2"}
-TESTS = ("tdd_dddsu", "tdd_dddddddsuu", "cfo")
+RECEIVERS = {"pilot_memory": "candidate_persistent", "pilot_memory_emptied": "candidate_reset",
+             "neural_rx_k2_trained": "frozen_cold_k2"}
+TESTS = ("tdd_dddsu", "cfo")
 
 
 def with_slot_time(episode, slots):
@@ -64,7 +62,7 @@ def main():
     from banks import SETTINGS_PC, FrequencyOffsetBank, TDDBank, uplink_slots
 
     sweep.configure_runtime()
-    receivers_wanted = args.receivers or [r for r in RECEIVERS if args.test != "cfo" or r != "pilot_memory_uplink"]
+    receivers_wanted = args.receivers or list(RECEIVERS)
     anchors = json.loads(sweep.ANCHORS.read_text())["conditions"]
     protocol, plan = protocol_and_plan("confirmation", sweep.PRBS, 32, anchors, protocol_path=sweep.PROTOCOL)
     parameters = Parameters(sweep.CONFIG, training=False, num_tx_eval=2, n_size_bwp_override=sweep.PRBS)

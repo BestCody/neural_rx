@@ -1,14 +1,14 @@
-"""The Large NRX retrained with eight iterations (experiments/20261128_large_nrx_training) on the two further datasets.
+"""The Large NRX retrained with eight iterations (experiments/20261128_large_nrx_training) on the further dataset.
 
-    evaluate_retrained.py --dataset v2 --gpu 0        (also --dataset seed86)
+    evaluate_retrained.py --gpu 0
 
-Same protocol, anchors (fixed SNR per condition), cached episodes, and seeds as run.sh, whose results/<dataset> hold
-the proposed NRX with and without memory and the released Large NRX with eight iterations; here only the benchmark's
+Same protocol, anchors (fixed SNR per condition), cached episodes, and seeds as run.sh, whose results/v2 hold the
+proposed NRX with and without memory and the released Large NRX with eight iterations; here only the benchmark's
 eight-iteration adapter (frozen_cold_k8) runs, loading the retrained nrx_weights.pkl of the training's best development
 checkpoint. The episode caches are read only, and the episode fingerprints and SNR points must equal those of
-results/<dataset>. Output: results/<dataset>_retrained_k8/errors.npz (errors_frozen_cold_k8 etc.) and results.json.
---released runs the released weights instead (results/<dataset>_released_k8_check), to check that this path reproduces
-the stored errors of the released network. Always all episodes: the cache key includes each job's episode count.
+results/v2. Output: results/v2_retrained_k8/errors.npz (errors_frozen_cold_k8 etc.) and results.json. --released runs
+the released weights instead (results/v2_released_k8_check), to check that this path reproduces the stored errors of
+the released network. Always all episodes: the cache key includes each job's episode count.
 """
 import argparse
 import json
@@ -20,17 +20,13 @@ ROOT = HERE.parents[1]
 LARGE_NRX = ROOT/"experiments/20261128_large_nrx_training/results/nrx_large/finished.json"
 METHOD = "frozen_cold_k8"
 CONFIG = "nrx_large.cfg"
-DATASETS = {   # as in run.sh
-    "v2": dict(protocol=ROOT/"config/temporal_benchmark_v2.json",
-               anchors=ROOT/"experiments/20261021_package_layout_validation/results/v2_calibration/anchors.json"),
-    "seed86": dict(protocol=HERE/"inputs/temporal_benchmark_v1_seed86000000.json",
-                   anchors=ROOT/"experiments/20261019_learned_blend_joint_training_6000/inputs/anchors.json"),
-}
+DATASET = "v2"   # as in run.sh
+PROTOCOL = ROOT/"config/temporal_benchmark_v2.json"
+ANCHORS = ROOT/"experiments/20261021_calibration_v2/anchors.json"
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dataset", choices=tuple(DATASETS), required=True)
     parser.add_argument("--gpu", type=int, default=0)
     parser.add_argument("--released", action="store_true", help="The released weights, to check this path")
     args = parser.parse_args()
@@ -58,8 +54,7 @@ def main():
     tf.keras.utils.set_random_seed(20260930)
     sn.config.seed = 20260930
 
-    dataset = DATASETS[args.dataset]
-    stored = np.load(HERE/"results"/args.dataset/"errors.npz")
+    stored = np.load(HERE/"results"/DATASET/"errors.npz")
     if args.released:
         weights, update = None, None
     else:
@@ -73,18 +68,18 @@ def main():
             raise ValueError("Not a checkpoint of the retrained eight-iteration Large NRX at 16-QAM")
 
     # As frozen.run_experiment in the confirmation phase.
-    artifact = json.loads(dataset["anchors"].read_text())
+    artifact = json.loads(ANCHORS.read_text())
     verify_payload(artifact, field="manifest_sha256")
     if artifact["teacher_sha256"] != file_sha256(pretrained_checkpoint(CONFIG)) or artifact["prbs"] != 132:
         raise ValueError("Calibration reference differs")
     protocol, plan = protocol_and_plan("confirmation", 132, None, artifact["conditions"],
-                                       protocol_path=dataset["protocol"], config_name=CONFIG)
+                                       protocol_path=PROTOCOL, config_name=CONFIG)
     rt_banks = load_ray_traced_banks(protocol, plan)
     identity = scenario_identity(ROOT/"config"/CONFIG, protocol)
     p = Parameters(CONFIG, training=False, num_tx_eval=2, n_size_bwp_override=132)
     e2e = E2E_Model(p, training=False, mcs_arr_eval_idx=0)
     scenarios = TemporalBenchmarkScenarioBank(p, e2e, tf, rt_banks=rt_banks)
-    provider = CachedScenarioBank(scenarios, HERE/"episodes"/args.dataset, protocol, identity, readonly=True)
+    provider = CachedScenarioBank(scenarios, HERE/"episodes"/DATASET, protocol, identity, readonly=True)
     if rt_banks:
         provider = RoutedScenarioBank(provider, CachedScenarioBank(
             scenarios, ROOT/"datasets/rt_munich/episodes", protocol,
@@ -99,7 +94,7 @@ def main():
     snr = np.asarray([job["snr_db"] for job in plan["jobs"]])
     if not np.array_equal(snr, stored["snr_db"]):
         raise ValueError("SNR points differ from the stored results")
-    if plan["jobs"] != json.loads((HERE/"results"/args.dataset/"plan.json").read_text())["jobs"]:
+    if plan["jobs"] != json.loads((HERE/"results"/DATASET/"plan.json").read_text())["jobs"]:
         raise ValueError("Jobs differ from the stored plan")
 
     manifest, mapping, seed = make_manifest(protocol, METHOD)
@@ -117,10 +112,10 @@ def main():
     if not np.array_equal(arrays["episode_fingerprint"], stored["episode_fingerprint"]):
         raise ValueError("Episodes differ from the stored results")
 
-    output = HERE/"results"/f"{args.dataset}_{'released_k8_check' if args.released else 'retrained_k8'}"
+    output = HERE/"results"/f"{DATASET}_{'released_k8_check' if args.released else 'retrained_k8'}"
     output.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(output/"errors.npz", **arrays)
-    result = {"dataset": args.dataset, "method": METHOD, "episodes_per_condition": count,
+    result = {"dataset": DATASET, "method": METHOD, "episodes_per_condition": count,
               "receiver": ("released Large NRX (check)" if weights is None else
                            "retrained eight-iteration Large NRX (benchmark frozen_cold_k8 adapter, retrained weights)"),
               "weights": str(weights) if weights else str(pretrained_checkpoint(CONFIG)),
@@ -134,7 +129,7 @@ def main():
         result["reproduces_stored"] = same
         print(json.dumps({"reproduces_stored": same}), flush=True)
     atomic_json(output/"results.json", seal_payload(result, field="result_sha256"))
-    print(json.dumps({"dataset": args.dataset, "episodes": count}), flush=True)
+    print(json.dumps({"dataset": DATASET, "episodes": count}), flush=True)
 
 
 if __name__ == "__main__":

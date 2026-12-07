@@ -14,7 +14,8 @@ import tensorflow as tf
 
 from neural_rx.backbone.core import build_backbone, prepare_cgnn_inputs
 from neural_rx.benchmark.scoring import block_error_rate
-from neural_rx.provenance.artifacts import atomic_json, file_sha256, sync_directory, validate_checkpoint_files
+from neural_rx.provenance.artifacts import (RECEIVER_SETTINGS, atomic_json, file_sha256, sync_directory,
+                                           validate_checkpoint_files)
 from neural_rx.provenance.sources import normalize_training_recipe, training_source_records, validate_training_binding
 from .pilot_history import MemoryPolicy
 from .pilot_layout import PilotLayout
@@ -325,7 +326,7 @@ class MemoryTrainer(TrainingModel):
             settings["benchmark_memory"].update(capacity=self.manager.capacity,
                 expiry_tbs=self.manager.expiry_slots)
             settings["training_updates"] = step
-            atomic_json(temp/"cnn_autoencoder_finalist.json", settings)
+            atomic_json(temp/RECEIVER_SETTINGS, settings)
             files = {p.name: file_sha256(p) for p in temp.iterdir() if p.is_file()}
             atomic_json(temp/"manifest.json", {"binding": self.binding(), "update": step,
                                               "schedule": self.schedule_state(), "files": files})

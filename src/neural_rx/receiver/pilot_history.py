@@ -39,8 +39,8 @@ class MemoryPolicy:
         for name, value in (("capacity", capacity), ("history_tbs", history_tbs)):
             if type(value) is not int or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
-        if expiry_slots is not None and (type(expiry_slots) is not int or expiry_slots < 1):
-            raise ValueError("expiry_slots must be positive or None")
+        if type(expiry_slots) is not int or expiry_slots < 1:
+            raise ValueError("expiry_slots must be a positive integer")
         self.capacity, self.history_tbs, self.expiry_slots = capacity, history_tbs, expiry_slots
 
 
@@ -92,8 +92,7 @@ class PilotMemoryBuffer:
         observed, timestamp, ports = [tf.gather_nd(table, address) for table in tables]
         age = step-timestamp
         valid = (offsets <= available[..., None]) & (age > 0) & tf.cast(active, tf.bool)[..., None]
-        if self.policy.expiry_slots is not None:
-            valid &= age <= self.policy.expiry_slots
+        valid &= age <= self.policy.expiry_slots
         return PilotHistory(tf.where(valid[..., None, None], observed, tf.zeros_like(observed)),
                             tf.cast(tf.where(valid, age, 0), tf.int32),
                             tf.cast(tf.where(valid, ports, 0), tf.int32), valid)

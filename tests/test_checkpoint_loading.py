@@ -15,6 +15,7 @@ from neural_rx.receiver.checkpoints import recover_latest
 import neural_rx.benchmark.adapters as adapters
 from neural_rx.benchmark.candidate import artifact_record, resolve_manifest_artifacts
 from neural_rx.benchmark.frozen import load_receiver_checkpoint_export
+from neural_rx.provenance.artifacts import LEGACY_RECEIVER_SETTINGS, RECEIVER_SETTINGS
 import neural_rx.backbone.core as core
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -101,18 +102,18 @@ class CheckpointLoadingTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"checksum differs"):
             recover_latest(self.directory)
 
-    def export(self, features):
+    def export(self, features, settings_name=RECEIVER_SETTINGS):
         weights = self.directory / "receiver.weights.h5"
         weights.write_bytes(b"checkpoint fixture")
         settings = json.loads((ROOT / "config/memory_receiver.json").read_text())
         settings["architecture"].update(fit_tbs=features)
-        (self.directory / "cnn_autoencoder_finalist.json").write_text(json.dumps(settings))
-        self.seal_export(features)
+        (self.directory / settings_name).write_text(json.dumps(settings))
+        self.seal_export(features, settings_name)
         return weights
 
-    def seal_export(self, features):
+    def seal_export(self, features, *settings_names):
         files = {name: core.file_sha256(self.directory / name)
-                 for name in ("receiver.weights.h5", "cnn_autoencoder_finalist.json")}
+                 for name in ("receiver.weights.h5", *(settings_names or (RECEIVER_SETTINGS,)))}
         architecture = json.loads((ROOT / "config/memory_receiver.json").read_text())["architecture"]
         architecture["fit_tbs"] = features
         (self.directory / "manifest.json").write_text(json.dumps(
@@ -120,7 +121,7 @@ class CheckpointLoadingTest(unittest.TestCase):
 
     def test_export_rejects_configuration_missing_changed_or_bound_to_other_features(self):
         weights = self.export(8)
-        settings_path = self.directory / "cnn_autoencoder_finalist.json"
+        settings_path = self.directory / RECEIVER_SETTINGS
         settings = json.loads(settings_path.read_text())
         settings["architecture"].update(fit_tbs=1)
         settings_path.write_text(json.dumps(settings))
@@ -132,6 +133,24 @@ class CheckpointLoadingTest(unittest.TestCase):
         settings_path.unlink()
         with self.assertRaises(FileNotFoundError):
             load_receiver_checkpoint_export(weights)
+
+    def test_checkpoints_written_before_the_rename_load_under_the_earlier_settings_name(self):
+        weights = self.export(8, LEGACY_RECEIVER_SETTINGS)
+        directory, saved = load_receiver_checkpoint_export(weights)
+        self.assertEqual(set(saved["files"]), {"receiver.weights.h5", LEGACY_RECEIVER_SETTINGS})
+        (directory / RECEIVER_SETTINGS).write_text((directory / LEGACY_RECEIVER_SETTINGS).read_text())
+        self.seal_export(8, RECEIVER_SETTINGS, LEGACY_RECEIVER_SETTINGS)
+        with self.assertRaisesRegex(ValueError, "two receiver settings"):
+            load_receiver_checkpoint_export(weights)
+
+        output = self.directory / "training"
+        checkpoint = output / "checkpoint_000003"
+        checkpoint.mkdir(parents=True)
+        for name in ("receiver.weights.h5", LEGACY_RECEIVER_SETTINGS, "state.index", "state.data-00000-of-00001"):
+            (checkpoint / name).write_bytes(name.encode())
+        files = {p.name: core.file_sha256(p) for p in checkpoint.iterdir()}
+        (checkpoint / "manifest.json").write_text(json.dumps({"update": 3, "files": files}))
+        self.assertEqual(recover_latest(output), {"checkpoint": "checkpoint_000003", "update": 3})
 
     def test_initializer_loads_configured_weights_in_both_supported_formats(self):
         expected = np.array([[7.]], np.float32)

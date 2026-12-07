@@ -15,7 +15,7 @@ from .pilot_history import PilotHistory
 TARGETS = ("y", "ls", "bits", "coded", "no", "h")
 
 
-def routing_plan(ids, active, capacity, expiry, history_tbs, times=None):
+def routing_plan(ids, active, capacity, expiry, history_tbs):
     from .pilot_history import validate_memory_metadata
     ids, active = np.asarray(ids), np.asarray(active)
     if ids.ndim != 3 or active.shape != ids.shape:
@@ -24,10 +24,7 @@ def routing_plan(ids, active, capacity, expiry, history_tbs, times=None):
     validate_memory_metadata(ids.reshape(-1, users), active.reshape(-1, users), capacity)
     if type(history_tbs) is not int or history_tbs < 1:
         raise ValueError("History length must be a positive integer")
-    times = np.broadcast_to(np.arange(length, dtype=np.int32), (batch, length)) if times is None else np.asarray(times)
-    if (times.shape != (batch, length) or not np.issubdtype(times.dtype, np.integer) or np.any(times < 0)
-            or np.any(times >= np.iinfo(np.int32).max) or np.any(np.diff(times, axis=1) <= 0)):
-        raise ValueError("Record timestamps must increase within each episode")
+    times = np.broadcast_to(np.arange(length, dtype=np.int32), (batch, length))
     shape = (batch, length, users, history_tbs)
     indices, age, ports = (np.zeros(shape, np.int32) for _ in range(3))
     valid = np.zeros(shape, bool)
@@ -40,7 +37,7 @@ def routing_plan(ids, active, capacity, expiry, history_tbs, times=None):
                 ue = ids[lane, t, user]
                 for j, (old_t, old_user) in enumerate(reversed(history[ue])):
                     gap = times[lane, t]-times[lane, old_t]
-                    if expiry is None or gap <= expiry:
+                    if gap <= expiry:
                         indices[lane, t, user, j] = (lane*length+old_t)*users+old_user
                         age[lane, t, user, j] = gap
                         ports[lane, t, user, j] = old_user
@@ -111,7 +108,7 @@ class BatchedTrainingExecution:
                     raise ValueError(f"Missing full-episode targets: {key}")
             den += float(active[0].sum())
             plan = routing_plan(ids, active, self.trainer.manager.capacity, self.trainer.manager.expiry_slots,
-                                self.trainer.model.history_tbs, packet.get("time_index"))
+                                self.trainer.model.history_tbs)
             current = {k: tf.convert_to_tensor(v) for k, v in plan.items()}
             current["observation"] = self.describe(packet["ls"], packet["no"])
             current["active"] = tf.convert_to_tensor(active, tf.float32)

@@ -14,8 +14,7 @@ def build_parser():
     parser = argparse.ArgumentParser(description="Evaluate receivers against pretrained neural_rx references.")
     parser.add_argument("--gpu", type=int, default=0)
     parser.add_argument("--experiment-checkpoint", type=Path)
-    parser.add_argument("--experiment-phase", default="smoke",
-                        choices=("smoke", "latency", "calibration", "development", "confirmation"))
+    parser.add_argument("--experiment-phase", required=True, choices=("calibration", "confirmation"))
     parser.add_argument("--experiment-anchors", type=Path)
     parser.add_argument("--experiment-prbs", type=int, default=132)
     parser.add_argument("--radio-config", default="nrx_large.cfg",
@@ -25,12 +24,11 @@ def build_parser():
                         help="Declared scenarios and scoring; v2 adds the ray-traced Munich report condition")
     parser.add_argument("--output-dir", type=Path, required=True,
                         help="Evaluation artifacts under experiments/YYYYMMDD_descriptive_name/results/")
-    parser.add_argument("--episode-cache", type=Path, default=ROOT / "datasets/evaluation",
+    parser.add_argument("--episode-cache", type=Path, required=True,
                         help="Episode directory; a dataset.json manifest selects a fixed read-only dataset")
-    parser.add_argument("--episode-cache-readonly", action="store_true")
     parser.add_argument("--rt-episode-cache", type=Path, default=ROOT / "datasets/rt_munich/episodes",
                         help="Episode directory for ray-traced conditions")
-    parser.add_argument("--reference-cache", type=Path, default=ROOT / "results/historical/reference_cache",
+    parser.add_argument("--reference-cache", type=Path, required=True,
                         help="Directory for reusable frozen Cold receiver results")
     return parser
 

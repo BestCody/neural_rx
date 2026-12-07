@@ -21,7 +21,7 @@ from neural_rx.benchmark.baselines import (ClassicalBaselineReceiver, SYSTEMS, c
                                            normalized_covariance)
 from neural_rx.benchmark.frozen import make_benchmark_adapter, make_manifest, protocol_and_plan
 from neural_rx.benchmark.plan import decreasing_isotonic, snr_at_target
-from neural_rx.benchmark.runtime import BenchmarkEpisode, _measure_latency, validate_episode
+from neural_rx.benchmark.runtime import BenchmarkEpisode, validate_episode
 from neural_rx.benchmark.scenarios import TemporalBenchmarkScenarioBank
 from neural_rx.benchmark.scoring import payload_error_flags
 from neural_rx.paths import ROOT
@@ -29,10 +29,8 @@ from neural_rx.paths import ROOT
 CONFIG = "nrx_large.cfg"
 PROTOCOL = ROOT/"config/temporal_benchmark_v1.json"
 CHECKPOINT = ROOT/"models/pilot_memory_no_teacher_20261118/checkpoint_006000"
-ANCHORS = ROOT/"experiments/20261019_learned_blend_joint_training_6000/inputs/anchors.json"
-CORE = ("natural_umi", "natural_uma", "controlled_topology_change", "schedule_gap_reentry")
+ANCHORS = ROOT/"experiments/20261019_calibration/anchors.json"
 NEURAL = ("candidate_persistent", "candidate_reset", "frozen_cold_k8", "frozen_cold_k3", "frozen_cold_k2")
-METHODS = NEURAL+SYSTEMS
 SNR_OFFSETS_DB = tuple(float(offset) for offset in range(-6, 4))
 BASELINE_CHUNK = 5
 SWEEP_SEED = 90000000
@@ -127,17 +125,17 @@ def make_receiver(method, protocol, covariance=None):
                                   config_name=CONFIG, tf_module=tf)
 
 
-def decode_episode(method, receiver, episode, channel, first_tb=None, only_tbs=None):
+def decode_episode(method, receiver, episode, channel):
     """Decode one episode at all of its SNR points as one batch."""
     points = len(episode.receiver_inputs)
     tbs, users = episode.active.shape
     errors = np.zeros((points, tbs, users), bool)
     disagreement = np.zeros((points, tbs, users), bool)
     stateless = method != "candidate_persistent"
-    first = (SCORING_START if stateless else 0) if first_tb is None else first_tb
+    first = SCORING_START if stateless else 0
     if method in NEURAL:
         receiver.start_episode_batch(points)
-    for tb in (range(first, tbs) if only_tbs is None else only_tbs):
+    for tb in range(first, tbs):
         inputs = [episode.receiver_inputs[point][tb] for point in range(points)]
         truth = np.broadcast_to(episode.bits[tb], (points, *episode.bits[tb].shape))
         active = np.broadcast_to(episode.active[tb], (points, users))
@@ -246,83 +244,6 @@ def run_covariance(args):
         print(json.dumps({"condition": condition, "power": result["power"], "topologies": count*args.batch_size,
                           "time_diag": np.real(np.diag(result["time"]))[:3].round(4).tolist(),
                           "space_diag": np.real(np.diag(result["space"])).round(4).tolist()}), flush=True)
-
-
-def run_reproduce(args):
-    """Check that the sweep path reproduces sealed confirmation episodes and decisions."""
-    configure_runtime()
-    protocol, plan, _, bank, _ = sweep_context(episodes=max(args.episodes, 1))
-    with np.load(args.sealed, allow_pickle=False) as data:
-        sealed = {name: data[name] for name in data.files}
-    order = json.loads(PROTOCOL.read_text())["condition_order"]
-    receivers = {m: make_receiver(m, protocol) for m in args.methods}
-    report = {}
-    for condition in args.conditions:
-        job = next(item for item in plan["jobs"] if item["condition"] == condition)
-        index = order.index(condition)
-        same_episode, same_blocks, compared = 0, 0, 0
-        for episode_index in range(args.episodes):
-            episode = validate_episode(bank.generate(job, episode_index), protocol, job)
-            expected = sealed["episode_fingerprint"][index, episode_index]
-            same_episode += bool(np.array_equal(episode.fingerprint, expected))
-            active = episode.active[SCORING_START:]
-            for method, receiver in receivers.items():
-                errors, _ = decode_episode(method, receiver, episode, None)
-                old = sealed[f"errors_{method}"][index, 0, episode_index, SCORING_START:]
-                new = errors[0, SCORING_START:]
-                same_blocks += int(((old == new) | ~active).sum())
-                compared += int(active.size)
-        report[condition] = {"episodes": args.episodes, "fingerprints_equal": same_episode,
-                             "blocks_equal": same_blocks, "blocks": compared}
-        print(json.dumps({condition: report[condition]}), flush=True)
-    return report
-
-
-def run_doubletdl(args):
-    """Compare the restored baselines with upstream's stored Double-TDL curves."""
-    from sionna.utils import BinarySource, ebnodb2no
-    configure_runtime()
-    parameters = Parameters(CONFIG, training=False, num_tx_eval=2, n_size_bwp_override=PRBS)
-    tx = parameters.transmitters[0]
-    source, batch = BinarySource(), args.batch_size
-    covariance = load_covariance(args.covariance_dir, "natural_umi")
-    covariance["space"] = covariance["space"]/covariance["power"]  # upstream's unit-power UMi statistics
-    results = {}
-    for system in args.systems:
-        receiver = ClassicalBaselineReceiver(parameters, system, covariance)
-        results[system] = {}
-        for snr in args.snr_db:
-            failures, blocks, started = 0, 0, time.perf_counter()
-            no = ebnodb2no(float(snr), tx._num_bits_per_symbol, tx._target_coderate, tx._resource_grid)
-            for _ in range(args.batches):
-                bits = source([batch, parameters.max_num_tx, tx._tb_size])
-                y, h = parameters.channel([tx(bits), no])
-                hard, crc = receiver.decode(y, tf.fill([batch], no), tf.ones([batch, 2], tf.bool),
-                                            h=h if system == "baseline_perf_csi_kbest" else None)
-                failures += int(np.any(hard != bits.numpy(), axis=-1).sum())
-                blocks += batch*2
-            results[system][str(snr)] = {"failures": failures, "blocks": blocks, "tbler": failures/blocks,
-                                         "seconds": round(time.perf_counter()-started, 1)}
-            print(json.dumps({"system": system, "snr_db": snr, **results[system][str(snr)]}), flush=True)
-    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.output).write_text(json.dumps(results, indent=1))
-
-
-def run_latency(args):
-    """Median per-TB decode latency on the benchmark's timer and inputs."""
-    configure_runtime()
-    protocol, plan = protocol_and_plan("latency", PRBS, protocol_path=PROTOCOL, config_name=CONFIG)
-    parameters = Parameters(CONFIG, training=False, num_tx_eval=2, n_size_bwp_override=PRBS)
-    bank = TemporalBenchmarkScenarioBank(parameters, E2E_Model(parameters, training=False, mcs_arr_eval_idx=0), tf)
-    adapters = {method: make_receiver(method, protocol) for method in args.methods}
-    timings = _measure_latency(protocol, plan, bank, adapters, tuple(args.methods))
-    output = Path(args.output)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(output.with_suffix(".npz"), **timings)
-    results = {m: {"median_ms": float(np.median(timings[f"latency_ms_{m}"])),
-                   "samples": len(timings[f"latency_ms_{m}"])} for m in args.methods}
-    output.write_text(json.dumps(results, indent=1))
-    print(json.dumps(results), flush=True)
 
 
 def _summarize_directory(results_dir):

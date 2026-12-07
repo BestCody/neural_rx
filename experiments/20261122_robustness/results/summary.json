@@ -58,8 +58,7 @@
    "required_snr_db": {
     "neural_rx_k2_trained": 2.3640795017399663,
     "pilot_memory": 1.8960440557973508,
-    "pilot_memory_emptied": 2.4867581891783734,
-    "pilot_memory_uplink": 1.7938953320539255
+    "pilot_memory_emptied": 2.4867581891783734
    },
    "reference_snr_db": {
     "pilot_memory": 1.7361755493204074,
@@ -69,8 +68,6 @@
    "incomplete": [],
    "pilot_memory_memory_gain_db": 0.591,
    "pilot_memory_lead_over_retrained_db": 0.468,
-   "pilot_memory_uplink_memory_gain_db": 0.693,
-   "pilot_memory_uplink_lead_over_retrained_db": 0.57,
    "reference_memory_gain_db": 0.806,
    "reference_lead_over_retrained_db": 0.716
   },
@@ -78,8 +75,7 @@
    "required_snr_db": {
     "neural_rx_k2_trained": 2.9658597789989383,
     "pilot_memory": 2.5255914837898072,
-    "pilot_memory_emptied": 3.0974178204982925,
-    "pilot_memory_uplink": 2.4173845428802343
+    "pilot_memory_emptied": 3.0974178204982925
    },
    "reference_snr_db": {
     "pilot_memory": 2.163116178927329,
@@ -89,8 +85,6 @@
    "incomplete": [],
    "pilot_memory_memory_gain_db": 0.572,
    "pilot_memory_lead_over_retrained_db": 0.44,
-   "pilot_memory_uplink_memory_gain_db": 0.68,
-   "pilot_memory_uplink_lead_over_retrained_db": 0.548,
    "reference_memory_gain_db": 0.734,
    "reference_lead_over_retrained_db": 0.607
   },
@@ -98,8 +92,7 @@
    "required_snr_db": {
     "neural_rx_k2_trained": 3.346271258202398,
     "pilot_memory": 2.9332683667437873,
-    "pilot_memory_emptied": 3.4299112910538403,
-    "pilot_memory_uplink": 2.806705479624885
+    "pilot_memory_emptied": 3.4299112910538403
    },
    "reference_snr_db": {
     "pilot_memory": 2.479894853591706,
@@ -109,8 +102,6 @@
    "incomplete": [],
    "pilot_memory_memory_gain_db": 0.497,
    "pilot_memory_lead_over_retrained_db": 0.413,
-   "pilot_memory_uplink_memory_gain_db": 0.623,
-   "pilot_memory_uplink_lead_over_retrained_db": 0.54,
    "reference_memory_gain_db": 0.628,
    "reference_lead_over_retrained_db": 0.508
   }

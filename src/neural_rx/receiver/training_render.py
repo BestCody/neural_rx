@@ -5,7 +5,6 @@ from types import SimpleNamespace
 
 import tensorflow as tf
 
-from .pilot_layout import PilotLayout
 from .training_options import DEFAULT_RENDER_BATCH_TBS
 
 _registry_lock = Lock()
@@ -17,7 +16,6 @@ class TrainingRenderer:
             raise ValueError("The renderer batch capacity must be positive")
         self.generator = generator
         self.batch_tbs = batch_tbs
-        self.layout = PilotLayout(generator.rx._ls_est, generator.tx.resource_grid, 0)
         if generator.tx._output_domain != "freq":
             raise ValueError("Training channel application requires a frequency-domain transmitter")
         grid_type = generator.tx.resource_grid.build_type_grid()

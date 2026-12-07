@@ -69,7 +69,7 @@ class OneLayerGridCodeMap:
 
 class SoftTBInformationDecoder:
 
-    def __init__(self, tb_encoder, tb_decoder, num_iter: int, *, stateful=False, return_infobits=True):
+    def __init__(self, tb_encoder, tb_decoder, num_iter: int):
         self.tb_encoder = tb_encoder
         self.tb_decoder = tb_decoder
         self.num_iter = int(num_iter)
@@ -81,7 +81,7 @@ class SoftTBInformationDecoder:
             hard_out=False,
             num_iter=self.num_iter,
             cn_type=str(base._cn_type),
-            stateful=stateful,
+            stateful=False,
             output_dtype=tf.float32,
         )
         self.num_tx = int(tb_encoder.num_tx)
@@ -102,7 +102,6 @@ class SoftTBInformationDecoder:
             tb_decoder._tb_crc_decoder._encoder.crc_length
         )
         self.decoder.llr_max = base.llr_max
-        self.llr_limit = float(base.llr_max)
         if encoder.n > encoder.n_ldpc-(encoder.k_ldpc-encoder.k)-2*encoder.z:
             raise ValueError("Repeated rate-matched bits require an explicit inverse accumulation")
         with tf.init_scope():
@@ -115,22 +114,18 @@ class SoftTBInformationDecoder:
             graph_positions = (np.arange(self.num_cbs, dtype=np.int32)[:, None]*self.cb_length
                                + positions[None]).reshape(-1)
             inverse = np.asarray(tb_encoder.output_perm_inv)
-            addresses = graph_positions[np.argsort(inverse)[:self.tb_length]]
             recovery = np.full(self.num_cbs*self.cb_length, self.tb_length, np.int32)
             recovery[graph_positions] = np.minimum(inverse, self.tb_length)
             recovery = recovery.reshape(self.num_cbs, self.cb_length)
             recovery[:, encoder.k:encoder.k_ldpc] = self.tb_length+1
             self.recovery_indices = tf.constant(recovery)
-            self.transmitted_indices = tf.constant(addresses)
             signs = tf.ones([1, self.num_tx, self.tb_length], tf.float32)
             if tb_decoder._descrambler is not None:
                 signs = tb_decoder._descrambler(signs)
             self.scrambling_signs = signs
-        self.payload_crc = None
-        if return_infobits:
-            with tf.init_scope():
-                self.payload_crc = CRCDecoder(CRCEncoder(tb_encoder.tb_crc_encoder.crc_degree))
-                self.payload_crc(tf.zeros([1, self.num_tx, int(tb_decoder.tb_size)+self.tb_crc_length]))
+        with tf.init_scope():
+            self.payload_crc = CRCDecoder(CRCEncoder(tb_encoder.tb_crc_encoder.crc_degree))
+            self.payload_crc(tf.zeros([1, self.num_tx, int(tb_decoder.tb_size)+self.tb_crc_length]))
 
     def to_code_blocks(self, llr: tf.Tensor) -> tf.Tensor:
         llr = tf.convert_to_tensor(llr, tf.float32)
@@ -141,10 +136,6 @@ class SoftTBInformationDecoder:
         known = tf.fill(tf.shape(zero), -tf.cast(self.decoder.llr_max, llr.dtype))
         values = tf.concat([llr*self.scrambling_signs, zero, known], -1)
         return tf.gather(values, self.recovery_indices, axis=-1)
-
-    def from_code_blocks(self, values):
-        values = tf.reshape(values, [tf.shape(values)[0], self.num_tx, -1])
-        return tf.gather(values, self.transmitted_indices, axis=-1)*self.scrambling_signs
 
     def __call__(self, llr: tf.Tensor) -> SoftInformationOutput:
         return self.payload(self.decoder(self.to_code_blocks(llr))[..., :self.info_length])

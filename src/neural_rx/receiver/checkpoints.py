@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
-from neural_rx.provenance.artifacts import atomic_json, validate_checkpoint_files
+from neural_rx.provenance.artifacts import atomic_json, receiver_settings_name, validate_checkpoint_files
 
 
 def recover_latest(output, *, lock_held=False):
@@ -74,7 +74,7 @@ def _recover_latest(output):
     if type(manifest["update"]) is not int or manifest["update"] != step:
         raise ValueError("Published checkpoint step differs from its directory")
     files = manifest["files"]
-    required = {"receiver.weights.h5", "cnn_autoencoder_finalist.json", "state.index"}
+    required = {"receiver.weights.h5", receiver_settings_name(files), "state.index"}
     if not required.issubset(files) or not any(name.startswith("state.data-") for name in files):
         raise ValueError("Published checkpoint is missing model or optimizer state")
     validate_checkpoint_files(path, files)

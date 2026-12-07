@@ -18,8 +18,8 @@ launch the kernels out of the measurement; it shows how much of a time is the ho
 
     ~/venvs/tensorrt/bin/python time_fused.py [--gpu 0]     # results/fused.json, results/fused_samples.npz
 
---channels-first times the engines of export.py --channels-first instead and writes results/fused_cf.json.
 --tag NAME adds a suffix to the result files (e.g. the GPU), --build DIR reads the exported files from another folder.
+The paper's times are results/fused_a100.json and results/fused_a100_samples.npz, measured with modal_a100.py.
 """
 import argparse
 import json
@@ -33,7 +33,6 @@ from time_trt import FORCED, Engine, build, call
 from filter_kernels import FilterKernels
 
 HERE = Path(__file__).resolve().parent
-A100_K2_MS = .97     # Large NRX with two iterations on the A100 in Wiesmayr et al. (2025)
 
 
 def main():
@@ -42,11 +41,9 @@ def main():
     parser.add_argument("--rounds", type=int, default=20)
     parser.add_argument("--per-round", type=int, default=100)
     parser.add_argument("--warmup", type=int, default=200)
-    parser.add_argument("--channels-first", action="store_true")
     parser.add_argument("--tag", default="")
     parser.add_argument("--build", type=Path, default=HERE/"build")
     args = parser.parse_args()
-    suffix = "_cf" if args.channels_first else ""
     tag = f"_{args.tag}" if args.tag else ""
     os.environ["CUDA_VISIBLE_DEVICES"] = str(args.gpu)
     time_trt.BUILD = args.build                     # where the ONNX files are and the engine plans are kept
@@ -63,19 +60,19 @@ def main():
                        check=True)
     elif not cubin.is_file():                       # a machine without the compiler needs the compiled kernels
         raise FileNotFoundError(f"no nvcc and no {cubin}")
-    reference = np.load(args.build/f"reference{suffix}.npz")
-    tables = dict(np.load(args.build/f"filter_tables{suffix}.npz"))
+    reference = np.load(args.build/"reference.npz")
+    tables = dict(np.load(args.build/"filter_tables.npz"))
     logger = trt.Logger(trt.Logger.WARNING)
     runtime = trt.Runtime(logger)
 
     def feeds(name):
         return {key.split("/")[-1]: reference[key] for key in reference.files
-                if key.startswith(f"{name}{suffix}/input/")}
+                if key.startswith(f"{name}/input/")}
 
     class Proposed(Engine):
         """Filter kernels, then the engine of the two CGNN iterations, on one stream."""
         def __init__(self, part="all"):
-            super().__init__(trt, cudart, np, runtime, build(trt, logger, f"proposed_cgnn{suffix}", "fp16"),
+            super().__init__(trt, cudart, np, runtime, build(trt, logger, "proposed_cgnn", "fp16"),
                              feeds("proposed_cgnn"))
             self.part = part
             self.kernels = FilterKernels(np, cuda, cudart, cubin.read_bytes(), tables, feeds("filter"),
@@ -108,7 +105,7 @@ def main():
                 call(cudart.cudaStreamWaitEvent(self.stream, self.join, 0))
             return done
 
-    engines = {name: Engine(trt, cudart, np, runtime, build(trt, logger, name+suffix, "fp16"), feeds(name))
+    engines = {name: Engine(trt, cudart, np, runtime, build(trt, logger, name, "fp16"), feeds(name))
                for name in ("large_k2", "large_k3", "large_k8")}
     engines["proposed"] = Proposed()
     engines["filter_only"] = Proposed("filter")
@@ -116,7 +113,7 @@ def main():
     engines["proposed_and_fit"] = Proposed("total")
     engines["proposed_overlapped"] = Proposed("overlap")
     report = {"gpu": properties.name.decode().rstrip("\x00"), "tensorrt": trt.__version__, "precision": "fp16",
-              "export": "channels first" if args.channels_first else "as Wiesmayr et al.",
+              "export": "as Wiesmayr et al.",
               "kernels": {"architecture": architecture,
                           "launches": {k: [list(v[0]), list(v[1])] for k, v in engines["proposed"].kernels.launches.items()}}}
 
@@ -128,7 +125,7 @@ def main():
     proposed.run()
     refined = np.empty_like(expected)
     call(cudart.cudaMemcpy(refined.ctypes.data, channel, expected.nbytes, cudart.cudaMemcpyKind.cudaMemcpyDeviceToHost))
-    llr, llr_expected = proposed.output().astype(np.float32), reference[f"proposed_cgnn{suffix}/output"]
+    llr, llr_expected = proposed.output().astype(np.float32), reference["proposed_cgnn/output"]
     confident = np.abs(llr_expected) > 1.
     report["check"] = {
         "channel_all_finite": bool(np.all(np.isfinite(refined))),
@@ -141,7 +138,7 @@ def main():
     for name in ("large_k2", "large_k3", "large_k8"):
         engine = engines[name]
         engine.run()
-        output, wanted = engine.output().astype(np.float32), reference[f"{name}{suffix}/output"]
+        output, wanted = engine.output().astype(np.float32), reference[f"{name}/output"]
         report.setdefault("engine_checks", {})[name] = float(np.mean(
             np.sign(output[np.abs(wanted) > 1.]) == np.sign(wanted[np.abs(wanted) > 1.])))
     print(json.dumps(report["check"], indent=1), flush=True)
@@ -163,7 +160,7 @@ def main():
         for name, engine in engines.items():
             graphs[name] += engine.time_graph(args.per_round)
     (HERE/"results").mkdir(exist_ok=True)
-    np.savez(HERE/f"results/fused{suffix}{tag}_samples.npz", **{f"events_{n}": np.asarray(v) for n, v in events.items()},
+    np.savez(HERE/f"results/fused{tag}_samples.npz", **{f"events_{n}": np.asarray(v) for n, v in events.items()},
              **{f"graph_{n}": np.asarray(v) for n, v in graphs.items()})
     values = report["median_ms"] = {name: float(np.median(v)) for name, v in events.items()}
     report["median_ms_cuda_graph"] = {name: float(np.median(v)) for name, v in graphs.items()}
@@ -174,16 +171,10 @@ def main():
         "overlap_slowdown_ms": values["proposed_overlapped"]-values["proposed"],
         "proposed_over_k2": values["proposed"]/values["large_k2"], "k3_minus_proposed_ms": values["large_k3"]-values["proposed"],
         "k8_over_k2": values["large_k8"]/values["large_k2"]}
-    if "A100" not in report["gpu"]:
-        # this GPU's times scaled by the ratio of the two GPUs for the Large NRX with N_it = 2 (not a measurement)
-        ratio = A100_K2_MS/values["large_k2"]
-        report["scaled_to_a100_ms"] = {name: ratio*values[name] for name in ("large_k2", "large_k3", "large_k8", "proposed",
-                                                                            "proposed_and_fit", "proposed_overlapped")}
     report["fp16_layers_forced_to_fp32"] = FORCED
     report["samples_per_receiver"] = args.rounds*args.per_round
-    (HERE/f"results/fused{suffix}{tag}.json").write_text(json.dumps(report, indent=1))
-    print(json.dumps({k: report[k] for k in ("gpu", "median_ms", "median_ms_cuda_graph", "derived_median_ms") if k in report}
-                     | ({"scaled_to_a100_ms": report["scaled_to_a100_ms"]} if "scaled_to_a100_ms" in report else {}), indent=1))
+    (HERE/f"results/fused{tag}.json").write_text(json.dumps(report, indent=1))
+    print(json.dumps({k: report[k] for k in ("gpu", "median_ms", "median_ms_cuda_graph", "derived_median_ms")}, indent=1))
 
 
 if __name__ == "__main__":

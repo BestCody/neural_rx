@@ -1,4 +1,4 @@
-"""Required SNR at 10% TBLER of every receiver at one radio configuration (evaluate.py), as in the 16-QAM summaries
+"""Required SNR at 10% TBLER of the NRXs at one radio configuration (evaluate.py), as in the 16-QAM summaries
 (neural_rx.benchmark.tbler_sweep.summarize: monotone fit, log-TBLER interpolation, receivers paired by episode
 fingerprint), and the differences the paper states for 16-QAM. Receivers with fewer than 32 sequences in a
 condition are listed as incomplete there and get no value. Writes results/<label>/summary.json.
@@ -48,15 +48,12 @@ def main():
                 "required_snr_db": required, "incomplete": missing,
                 "memory_gain_db": gap(required["pilot_memory_emptied"], ours),
                 "lead_over_retrained_db": gap(required["neural_rx_k2_trained"], ours),
-                "lead_over_three_iterations_db": gap(required["frozen_cold_k3"], ours),
                 "behind_eight_iterations_db": gap(ours, required["frozen_cold_k8"]),
                 "lead_over_retrained_three_iterations_db": gap(required["neural_rx_k3_trained"], ours),
-                "behind_retrained_eight_iterations_db": gap(ours, required["neural_rx_k8_trained"]),
-                "retraining_gain_db": gap(required["frozen_cold_k2"], required["neural_rx_k2_trained"])}
+                "behind_retrained_eight_iterations_db": gap(ours, required["neural_rx_k8_trained"])}
             r = report[setting][condition]
             print(f"{label} {setting:13s} {condition:27s} ours {show(ours)} dB | memory {show(r['memory_gain_db'])} | "
-                  f"vs retrained {show(r['lead_over_retrained_db'])} | vs N=3 {show(r['lead_over_three_iterations_db'])} | "
-                  f"behind N=8 {show(r['behind_eight_iterations_db'])} | vs retrained N=3 "
+                  f"vs retrained {show(r['lead_over_retrained_db'])} | behind N=8 {show(r['behind_eight_iterations_db'])} | vs retrained N=3 "
                   f"{show(r['lead_over_retrained_three_iterations_db'])} | behind retrained N=8 "
                   f"{show(r['behind_retrained_eight_iterations_db'])}", flush=True)
     (HERE/"results"/label/"summary.json").write_text(json.dumps(report, indent=1))

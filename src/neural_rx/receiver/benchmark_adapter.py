@@ -10,6 +10,7 @@ from neural_rx.benchmark.adapters import (
     _ArtifactGuard, _checkpoint_path, _runtime_config, _support_path, _verify_method,
 )
 from neural_rx.benchmark.candidate import checked_decoder_tensors, decoder_output, stack_receiver_grids
+from neural_rx.provenance.artifacts import RECEIVER_SETTINGS, receiver_settings_name
 from .pilot_history import MemoryPolicy, PilotMemoryBuffer, validate_memory_metadata
 
 
@@ -34,8 +35,9 @@ class PilotHistoryBenchmarkAdapter(_ArtifactGuard):
         from .model import PilotHistoryReceiver, architecture_settings
 
         config_name = _runtime_config(manifest, artifacts, config_name)
+        names = [record["name"] for record in manifest["support_artifacts"]]
         settings = json.loads(_support_path(
-            manifest, artifacts, "cnn_autoencoder_finalist.json"
+            manifest, artifacts, receiver_settings_name(names) or RECEIVER_SETTINGS
         ).read_text())
         dimensions = architecture_settings(settings)
         self.tf = tf_module
@@ -137,18 +139,9 @@ class PilotHistoryBenchmarkAdapter(_ArtifactGuard):
             head, count = self._buffer.empty_metadata()
             self._committed = CommittedMemory(head, count, 0)
 
-    def reset_memory(self, ue_ids=None):
+    def reset_memory(self):
         with self._lock:
-            if ue_ids is None:
-                head, count = self._buffer.empty_metadata()
-            else:
-                ids = np.asarray(ue_ids)
-                if (ids.ndim != 1 or not np.issubdtype(ids.dtype, np.integer) or np.any(ids < 0)
-                        or np.any(ids >= self.manager.capacity)):
-                    raise ValueError("Reset requires valid physical UE IDs")
-                head = self._committed.head
-                keep = ~np.isin(np.arange(self.manager.capacity), ids)
-                count = self.tf.where(keep[None], self._committed.count, 0)
+            head, count = self._buffer.empty_metadata()
             self._committed = CommittedMemory(head, count, self._step)
 
     def state_is_empty(self):

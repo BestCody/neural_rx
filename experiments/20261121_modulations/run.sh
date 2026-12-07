@@ -6,8 +6,6 @@
 #      itself (train.py) and is resumed from its last checkpoint if it stopped for another reason (up to 3 times);
 #      then the test evaluation of its NRXs (evaluate.py, 2 processes per GPU, 8 sequences each, repeated up to 3
 #      times for what a process could not finish, e.g. for lack of GPU memory) and a summary
-#   4. the classical receivers of all configurations (K-Best decodes a sequence about 50 times slower than an NRX, so
-#      it runs after all training), and the final summaries
 # CONFIGS (default: 64-QAM, then QPSK) selects the configurations.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -22,8 +20,7 @@ mps_running() {
 finished() { [ -f "$HERE/results/${1%.cfg}/stage$2/finished.json" ]; }
 SETTINGS="sweep power_control"
 CONDITIONS="natural_umi controlled_topology_change schedule_gap_reentry"
-NEURAL="pilot_memory pilot_memory_emptied neural_rx_k2_trained frozen_cold_k2 frozen_cold_k3 frozen_cold_k8"
-CLASSICAL="baseline_lslin_lmmse baseline_lmmse_kbest baseline_perf_csi_kbest"
+NEURAL="pilot_memory pilot_memory_emptied neural_rx_k2_trained frozen_cold_k8"
 evaluate_config() {   # config receivers...: these receivers on all test sequences
   local c=$1 pids=() worker
   shift
@@ -96,10 +93,6 @@ case "${1:-status}" in
       done
       echo "$(date -u +%FT%TZ) $label test evaluation of the NRXs"
       evaluate_config "$c" $NEURAL
-    done
-    for c in $CONFIGS; do
-      echo "$(date -u +%FT%TZ) ${c%.cfg} test evaluation of the classical receivers"
-      evaluate_config "$c" $CLASSICAL
     done
     echo "$(date -u +%FT%TZ) all configurations trained and evaluated" ;;
   stop)

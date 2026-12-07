@@ -15,7 +15,7 @@ import numpy as np
 
 SW = 'experiments/20261104_tbler_sweep/results'                       # released Large NRX, classical receivers
 NEW = 'experiments/20261118_test_evaluation/results'                  # proposed NRX, retrained Large NRXs
-PC = 'experiments/20261112_early_retransmission/results/receivers_pc'  # stored receivers with power control
+PC = 'experiments/20261112_power_control/results/receivers_pc'  # stored receivers with power control
 TRT = 'experiments/20261114_tensorrt_latency/results'
 OURS = ('pilot_memory', 'pilot_memory_emptied', 'neural_rx_k2_trained')
 EXTRA = ('pilot_memory_current_tb', 'filter_kbest', 'wiener_kbest')            # same folder as OURS
@@ -110,8 +110,8 @@ lead, three = gap('no', 'neural_rx_k2_trained', 'pilot_memory'), gap('no', 'neur
 behind = gap('no', 'pilot_memory', 'neural_rx_k8_trained')
 memory, no_memory = gap('no', 'pilot_memory_emptied', 'pilot_memory'), gap('no', 'neural_rx_k2_trained', 'pilot_memory_emptied')
 cut = gap('no', 'neural_rx_k2_trained', 'neural_rx_k8_trained')        # the retrained Large NRX from eight to two iterations
-# The workshop text states the results qualitatively, as Cammerer et al. and Wiesmayr et al. do (user, 2026-11-27);
-# Table 1 to 5 carry the values. Each qualitative word is tied to a threshold here.
+# The text states the results qualitatively, as Cammerer et al. and Wiesmayr et al. do (user, 2026-11-27); the tables
+# carry the values. Each qualitative word is tied to a threshold here.
 claim('Cutting the retrained Large NRX from $N_{\\mathrm{it}}=8$ to $N_{\\mathrm{it}}=2$ significantly raises the required SNR in all '
       'three conditions', min(cut) > .5, 'iteration cut')
 claim('the pilot memory and the channel filter, clearly outperforms it and recovers more than half of this loss',
@@ -195,7 +195,7 @@ def effective(cond, method, group=None, edges=np.arange(-10., 30.5, 1.)):
             index = int(path[-9:-4])
             if group is not None and index % 3 != group:
                 continue
-            with np.load(path) as data, np.load(f'{SW}/{"sweep_high" if first else "sweep"}/{cond}/candidate_persistent/episode_{index:05d}.npz') as ref:
+            with np.load(path) as data, np.load(f'{SW}/{"sweep_high" if first else "sweep"}/{cond}/frozen_cold_k8/episode_{index:05d}.npz') as ref:
                 assert np.array_equal(data['fingerprint'], ref['fingerprint'])
                 mask = ref['active'][16:].astype(bool)
                 power = 10*np.log10(ref['channel_power'][16:])

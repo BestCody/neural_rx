@@ -59,7 +59,7 @@ class PilotHistoryExecutionTest(unittest.TestCase):
     def test_ring_matches_independent_chronological_history_and_rollback(self):
         tf.keras.utils.set_random_seed(411)
         rng = np.random.RandomState(411)
-        for expiry in (None, 3):
+        for expiry in (8, 3):
             policy = MemoryPolicy(7, 4, expiry)
             manager = ReferenceMemoryManager(policy, 5, 9)
             buffer = PilotMemoryBuffer(policy, 2, 5, 9)
@@ -189,8 +189,8 @@ class PilotHistoryExecutionTest(unittest.TestCase):
             np.testing.assert_array_equal(a, b)
         adapter.decode_tb(changed)
         self.assertEqual(adapter._step, 3)
-        adapter.reset_memory([0])
-        np.testing.assert_array_equal(adapter._committed.count, [[0, 2, 0, 0]])
+        adapter.reset_memory()
+        np.testing.assert_array_equal(adapter._committed.count, [[0, 0, 0, 0]])
 
 
 if __name__ == "__main__":

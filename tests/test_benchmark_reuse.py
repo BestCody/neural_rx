@@ -26,8 +26,9 @@ class BenchmarkEntrypointTest(unittest.TestCase):
         environment.pop("PYTHONPATH", None)
         with tempfile.TemporaryDirectory() as temporary:
             cases = (
-                ("neural_rx.cli.benchmark", ["--experiment-phase", "latency", "--experiment-prbs", "4",
-                 "--output-dir", str(Path(temporary) / "unused")], "Full experiments require"),
+                ("neural_rx.cli.benchmark", ["--experiment-phase", "calibration", "--experiment-prbs", "4",
+                 "--output-dir", str(Path(temporary) / "unused"), "--episode-cache", str(Path(temporary) / "unused"),
+                 "--reference-cache", str(Path(temporary) / "unused")], "Full experiments require"),
             )
             for cwd in (ROOT, Path(temporary)):
                 for name, arguments, message in cases:

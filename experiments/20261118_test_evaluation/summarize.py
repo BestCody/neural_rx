@@ -2,7 +2,8 @@
 
 Uses the TBLER sweep's own summarize() (decreasing isotonic fit, log interpolation at 10% TBLER): without power
 control on the merged "sweep" and "sweep_high" grids, as in experiments/20261104_tbler_sweep/results/summary.json,
-and with power control on the power-controlled grid. Writes results/summary.json.
+and with power control on the power-controlled grid, as for the stored receivers in
+experiments/20261112_power_control/results/receivers_pc. Writes results/summary.json.
 """
 import json
 from pathlib import Path
@@ -19,7 +20,7 @@ STORED = ("frozen_cold_k2", "frozen_cold_k3", "frozen_cold_k8", "baseline_lslin_
 def main():
     from neural_rx.benchmark.tbler_sweep import summarize
     stored = json.loads((ROOT/"experiments/20261104_tbler_sweep/results/summary.json").read_text())
-    stored_pc = json.loads((ROOT/"experiments/20261112_early_retransmission/results/fallback_pc.json").read_text())
+    stored_pc = summarize(ROOT/"experiments/20261112_power_control/results/receivers_pc")
     plain = summarize([HERE/"results/sweep", HERE/"results/sweep_high"])
     controlled = summarize(HERE/"results/power_control")
     # "sweep_high" starts at the last point of "sweep" (as in the stored summary); the shared point must agree.
@@ -37,8 +38,7 @@ def main():
                 if any(v["blocks"] != stored[condition]["frozen_cold_k2"]["blocks"] for v in new.values()):
                     raise ValueError(f"{condition}: test blocks differ from the stored sweep")
             else:
-                others = {m: stored_pc[condition]["required_snr_db"][m] for m in STORED
-                          if m in stored_pc[condition]["required_snr_db"]}
+                others = {m: round(stored_pc[condition][m]["snr_at_10pct_db"], 2) for m in STORED}
             first = new[NEW[0]]
             report[name][condition] = {
                 "required_snr_db": {**{r: v["snr_at_10pct_db"] for r, v in new.items()}, **others},

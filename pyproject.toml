@@ -18,8 +18,6 @@ dev = ["pytest==8.3.5", "ruff==0.17.1"]
 [project.scripts]
 nrx-benchmark = "neural_rx.cli.benchmark:main"
 nrx-train = "neural_rx.cli.train:main"
-# nrx-export-rt runs in the separate Sionna RT environment; see docs/sionna_rt_evaluation.txt.
-nrx-export-rt = "neural_rx.rt.export:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -36,7 +34,7 @@ addopts = "-p no:cacheprovider"
 [tool.ruff]
 target-version = "py310"
 line-length = 120
-extend-exclude = ["experiments", "datasets", "models", "results"]
+extend-exclude = ["experiments", "datasets", "models"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "B"]
@@ -48,5 +46,4 @@ select = ["E", "F", "W", "B"]
 "tests/test_memory_execution.py" = ["B023"]
 "tests/test_memory_receiver.py" = ["B023"]
 "tests/test_memory_training.py" = ["B023"]
-"tests/test_receiver_decoding.py" = ["B023"]
 "tests/test_temporal_benchmark_scoring.py" = ["B023"]

@@ -115,7 +115,7 @@ class ChannelFilter:
         x, own, symbol, _, _ = self.design(records, ports, ages, valid, 0, lags, used, layout)
         everyone = tf.ones_like(active)
         count = per_symbol(tf.ones_like(tf.math.real(own)), symbol, everyone)
-        size, step = x.shape[-1], x.shape[-1]//(entries+1)
+        step = x.shape[-1]//(entries+1)
         predictions, residuals = [], []
         for number in range(entries+1):
             width = (number+1)*step

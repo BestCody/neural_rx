@@ -55,7 +55,7 @@ def evaluate(checkpoint):
         with (HERE/"logs"/f"development_{update:06d}.log").open("w") as log:
             subprocess.run([sys.executable, str(HERE/"evaluate_dev.py"), "--checkpoint", str(checkpoint),
                             "--gpu", LEARNER_GPU, "--anchors", str(HERE/"inputs/anchors.json"),
-                            "--episode-cache", str(ROOT/"experiments/20261113_retrained_k2_baseline/episodes/development"), "--output-dir", str(output)],
+                            "--episode-cache", str(ROOT/"experiments/20261113_development_set/development"), "--output-dir", str(output)],
                            check=True, stdout=log, stderr=subprocess.STDOUT,
                            env=dict(os.environ, PYTHONUNBUFFERED="1", TF_CPP_MIN_LOG_LEVEL="2"))
     prune(checkpoint.parent, update)

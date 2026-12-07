@@ -13,7 +13,7 @@ from neural_rx.benchmark.arrays import DECODED_LATENCY_DEFINITION
 from neural_rx.benchmark.scoring import crc_diagnostics, pooled_tbler, TBLER_DEFINITION
 from neural_rx.benchmark.generalization_protocol import seal_payload, verify_payload
 from neural_rx.provenance.sources import evaluation_source_records
-from neural_rx.provenance.artifacts import atomic_json, file_sha256, validate_checkpoint_files
+from neural_rx.provenance.artifacts import atomic_json, file_sha256, receiver_settings_name, validate_checkpoint_files
 
 from neural_rx.paths import ROOT
 FROZEN = ("frozen_cold_k8", "frozen_cold_k2")
@@ -24,7 +24,8 @@ DEFAULT_PROTOCOL = ROOT/"config/temporal_benchmark_v2.json"
 def protocol_and_plan(phase, width, episodes=None, anchors=None, protocol_path=DEFAULT_PROTOCOL,
                       config_name="nrx_large.cfg"):
     """The protocol and job plan of one phase. config_name is the radio configuration (MCS) of every receiver; the
-    protocol's radio takes its MCS index and modulation order, and manifests and adapters read it from the protocol."""
+    protocol's radio takes its MCS index and modulation order, and manifests and adapters read it from the protocol.
+    The smoke phase, a few short episodes of one condition at any width, serves the tests."""
     if width != 132 and phase != "smoke":
         raise ValueError("Full experiments require the declared 132-PRB deployment")
     protocol = copy.deepcopy(load_benchmark_protocol(protocol_path))
@@ -33,7 +34,7 @@ def protocol_and_plan(phase, width, episodes=None, anchors=None, protocol_path=D
     protocol["radio"].update(radio_settings(config_name))
     protocol["radio_config"] = config_name
     phase_settings = protocol["evaluation_phases"][phase]
-    if phase in ("smoke", "latency"):
+    if phase == "smoke":
         conditions = [protocol["execution"]["latency"]["condition"]]
     elif phase == "development":
         conditions = list(protocol["development_conditions"])
@@ -55,8 +56,7 @@ def protocol_and_plan(phase, width, episodes=None, anchors=None, protocol_path=D
     execution.update(candidate_methods=candidates, accuracy_reference_methods=refs,
                      latency_only_reference_methods=["frozen_cold_k3"],
                      persistent_methods=["candidate_persistent"],
-                     accuracy_episode_batch_size=(1 if phase in ("smoke", "latency")
-                                                  else execution["accuracy_episode_batch_size"]))
+                     accuracy_episode_batch_size=(1 if phase == "smoke" else execution["accuracy_episode_batch_size"]))
     protocol["methods"] = candidates + refs + ["frozen_cold_k3"]
     protocol["training"] = {"reference_policy": "frozen_no_additional_training", "selection_data": "development_only"}
     first = phase_settings["scoring_start_tb"]
@@ -74,14 +74,12 @@ def protocol_and_plan(phase, width, episodes=None, anchors=None, protocol_path=D
     for name in conditions:
         i = seed_order.index(name)
         settings = resolved_condition_settings(protocol, name, tbs)
-        if phase == "calibration":
+        if phase in ("calibration", "smoke"):
             snrs = list(phase_settings["snr_db"])
-        elif phase in ("development", "confirmation"):
+        else:
             if anchors is None or name not in anchors:
                 raise ValueError("Accuracy comparison requires frozen K8 calibration anchors")
             snrs = [float(anchors[name]["anchor_snr_db"])]
-        else:
-            snrs = list(phase_settings["snr_db"])
         jobs.append({"condition": name, "provider": settings["provider"], "provider_settings": settings,
                      "episode_count": count, "num_tbs": tbs, "snr_db": snrs,
                      "seed_streams": {k: base+i*1000+offset for k,offset in protocol["seed_domains"].items()}})
@@ -120,11 +118,12 @@ def load_receiver_checkpoint_export(checkpoint):
     if checkpoint != directory and checkpoint != weights:
         raise ValueError("Expected a checkpoint export directory or its receiver.weights.h5")
     saved = json.loads((directory / "manifest.json").read_text())
-    required = {"receiver.weights.h5", "cnn_autoencoder_finalist.json"}
+    settings_name = receiver_settings_name(saved["files"])
+    required = {"receiver.weights.h5", settings_name}
     if not required.issubset(saved["files"]):
         raise ValueError("Checkpoint export must bind weights and receiver configuration")
     validate_checkpoint_files(directory, saved["files"])
-    settings = json.loads((directory / "cnn_autoencoder_finalist.json").read_text())
+    settings = json.loads((directory / settings_name).read_text())
     architecture = settings["architecture"]
     if architecture != saved["binding"].get("architecture"):
         raise ValueError("Checkpoint architecture differs from its training binding")
@@ -141,7 +140,7 @@ def make_manifest(protocol, role, checkpoint=None):
             raise ValueError("Candidate checkpoint directory is required")
         directory, saved = load_receiver_checkpoint_export(checkpoint)
         weights = directory/"receiver.weights.h5"
-        support += [directory/"cnn_autoencoder_finalist.json", directory/"manifest.json"]
+        support += [directory/receiver_settings_name(saved["files"]), directory/"manifest.json"]
         seed = saved["binding"]["seed"]
         training = {"additional_updates": saved["update"], "binding": saved["binding"]}
     else:
@@ -177,32 +176,6 @@ def rates(arrays, methods, first):
     return {method: pooled_tbler(arrays[f"errors_{method}"], arrays["active"], slice(first-1, None)).tolist()
             for method in methods}
 
-
-
-def development_report(arrays, methods, protocol):
-    from neural_rx.benchmark.scoring import paired_summary, method_summary, late_drift_summary, adaptation_summary
-    runs = [arrays]
-    rng = np.random.RandomState(protocol["statistics"]["bootstrap_seed"])
-    draws = int(protocol["statistics"]["bootstrap_samples"])
-    summary = {m:method_summary(runs,m,protocol,"development") for m in methods}
-    comparisons = {m:paired_summary(runs,"candidate_persistent",m,protocol,"development",draws,rng)
-                   for m in methods if m != "candidate_persistent"}
-    windows = {}
-    bounds = dict(protocol["windows"],tb1=[1,1],whole_episode=[1,protocol["stages"]["development"]["num_tbs"]])
-    for name,(start,end) in bounds.items():
-        windows[name] = {m:pooled_tbler(arrays[f"errors_{m}"],arrays["active"],slice(start-1,end)).tolist()
-                         for m in methods}
-    beats_k8 = comparisons["frozen_cold_k8"]["ci95"][1] < 0
-    memory_benefit = bool(comparisons["candidate_reset"]["ci95"][1] < 0) if "candidate_reset" in comparisons else None
-    return dict(tbler_definition=TBLER_DEFINITION, summary=summary, comparisons=comparisons,
-        windows=windows, late_drift=late_drift_summary(runs,protocol,"development",draws,rng,
-            reference="candidate_reset" if "candidate_reset" in comparisons else "frozen_cold_k8"),
-        adaptation=adaptation_summary(runs,protocol,"development",reference="frozen_cold_k8"),
-        cold_k8_accuracy_target_met=bool(beats_k8), memory_benefit_demonstrated=memory_benefit,
-        accuracy_criteria_met=bool(beats_k8 and memory_benefit) if memory_benefit is not None else None,
-        eligibility_scope=(f"{protocol['experiment']['phase']} evidence at one training seed; "
-                           "final accuracy requires improvement over frozen Cold K8 and the same weights reset; "
-                           "trained-weight latency remains required"))
 
 
 def calibrate_reference(arrays, protocol, plan, provider, output, reference_cache, tf):
@@ -270,7 +243,7 @@ def run_experiment(args):
     from neural_rx.benchmark.episodes import (CachedScenarioBank, RoutedScenarioBank, ray_traced_identity,
                                              scenario_identity)
     from neural_rx.benchmark.scenarios import TemporalBenchmarkScenarioBank
-    from neural_rx.benchmark.runtime import evaluate_method_set, _measure_latency
+    from neural_rx.benchmark.runtime import evaluate_method_set
     from neural_rx.benchmark.reference import evaluate_frozen_references
     from neural_rx.backbone import E2E_Model, Parameters
     for gpu in tf.config.list_physical_devices("GPU"):
@@ -281,7 +254,7 @@ def run_experiment(args):
     phase, width = args.experiment_phase, args.experiment_prbs
     config_name = getattr(args, "radio_config", "nrx_large.cfg")
     anchors = None
-    if phase in ("development", "confirmation"):
+    if phase == "confirmation":
         if args.experiment_anchors is None:
             raise ValueError("--experiment-anchors is required")
         artifact = json.loads(args.experiment_anchors.read_text())
@@ -303,14 +276,13 @@ def run_experiment(args):
     p = Parameters(config_name, training=False, num_tx_eval=2, n_size_bwp_override=width)
     e2e = E2E_Model(p, training=False, mcs_arr_eval_idx=0)
     scenarios = TemporalBenchmarkScenarioBank(p, e2e, tf, rt_banks=rt_banks)
-    provider = CachedScenarioBank(scenarios, args.episode_cache, protocol,
-                                  identity, readonly=args.episode_cache_readonly)
+    provider = CachedScenarioBank(scenarios, args.episode_cache, protocol, identity)
     if rt_banks:
         provider = RoutedScenarioBank(provider, CachedScenarioBank(
             scenarios, args.rt_episode_cache, protocol,
             dict(identity, ray_traced=ray_traced_identity(rt_banks.values()))))
     identity = provider.identity
-    if phase in ("development", "confirmation"):
+    if phase == "confirmation":
         if artifact["source_identity"]["radio"] != identity["radio"]:
             raise ValueError("Calibration radio configuration differs")
         calibrated = artifact["source_identity"].get("ray_traced", {}).get("banks", {}).values()
@@ -333,26 +305,6 @@ def run_experiment(args):
                                       artifact_map=mapping, config_name=config_name, tf_module=tf)
     atomic_json(output/"protocol.json", protocol)
     atomic_json(output/"plan.json", plan)
-    if phase == "latency":
-        methods = ("candidate_persistent", "frozen_cold_k3")
-        adapters = {m:make(m) for m in methods}
-        timings = _measure_latency(protocol, plan, provider, adapters, methods)
-        if not all(adapter.checksums_unchanged() for adapter in adapters.values()):
-            raise RuntimeError("Latency receiver artifact changed")
-        results = {m: {"p50_ms": float(np.median(timings[f"latency_ms_{m}"])),
-                       "p95_ms": float(np.percentile(timings[f"latency_ms_{m}"],95)),
-                       "crc_diagnostics": crc_diagnostics(timings[f"latency_errors_{m}"],
-                                                          timings[f"latency_crc_disagreement_{m}"])} for m in methods}
-        passed = results["candidate_persistent"]["p95_ms"] < results["frozen_cold_k3"]["p95_ms"]
-        np.savez_compressed(output/"samples.npz", **timings)
-        atomic_json(output/"results.json", seal_payload({"phase": phase, "gate_passed": passed,
-                    "checkpoint": str(args.experiment_checkpoint.resolve()) if args.experiment_checkpoint else None,
-                    "receiver": "pilot-history-memory",
-                    "receivers": results, "latency_definition": DECODED_LATENCY_DEFINITION, "manifests": manifests,
-                    "protocol_sha256": protocol["protocol_sha256"], "episode_identity": identity,
-                    "raw_sha256": file_sha256(output/"samples.npz")}, field="result_sha256"))
-        print(json.dumps(results), flush=True)
-        return
     all_arrays, checks = {}, {}
     groups = [] if phase == "calibration" else [tuple(protocol["execution"]["candidate_methods"])]
     groups.append(tuple(protocol["execution"]["accuracy_reference_methods"]))
@@ -399,8 +351,6 @@ def run_experiment(args):
     result["bank_sha256"] = seal_payload({"protocol": protocol["protocol_sha256"],
         "episode_identity": identity, "fingerprints": all_arrays["episode_fingerprint"].tolist()},
         field="bank_sha256")["bank_sha256"]
-    if phase in ("development", "confirmation"):
-        result.update(development_report(all_arrays,tuple(scored),protocol))
     result["raw_sha256"] = file_sha256(output/"errors.npz")
     atomic_json(output/"results.json", seal_payload(result,field="result_sha256"))
     print(json.dumps({"rates": scored, "preflight": checks}), flush=True)

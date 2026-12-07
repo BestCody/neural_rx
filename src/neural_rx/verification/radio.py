@@ -4,16 +4,14 @@ import tensorflow as tf
 from sionna.utils import flatten_last_dims
 
 
-def demap_llr(ofdm, llr_grid, num_tx, mcs_idx=0):
+def demap_llr(ofdm, llr_grid, num_tx):
     llr = tf.cast(llr_grid, tf.float32)
     llr = tf.transpose(llr, [0, 1, 3, 2, 4])
     llr = tf.expand_dims(llr, axis=1)
     llr = ofdm._rg_demapper(llr)
     llr = llr[:, :num_tx]
     llr = flatten_last_dims(llr, 2)
-    if ofdm._layer_demappers is None:
-        return tf.squeeze(llr, axis=-2)
-    return ofdm._layer_demappers[mcs_idx](llr)
+    return ofdm._layer_demappers[0](llr)
 
 
 def received_to_grid(received) -> tf.Tensor:

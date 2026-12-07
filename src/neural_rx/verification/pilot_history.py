@@ -28,8 +28,7 @@ class ReferenceMemoryManager:
         observation, timestamp, ports, valid = [tf.gather(v, ids, axis=1, batch_dims=1) for v in state]
         age = tf.cast(slot, tf.int32)-timestamp
         valid &= (age > 0) & tf.cast(active, tf.bool)[..., None]
-        if self.policy.expiry_slots is not None:
-            valid &= age <= self.policy.expiry_slots
+        valid &= age <= self.policy.expiry_slots
         return PilotHistory(tf.where(valid[..., None, None], observation, 0.),
                             tf.where(valid, age, 0), tf.where(valid, ports, 0), valid)
 

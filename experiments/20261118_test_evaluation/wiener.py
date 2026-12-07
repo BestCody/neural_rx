@@ -9,7 +9,8 @@ it filters one dimension after the other and passes the error variance on:
   antennas     every LS estimate over the BS antennas;
   frequency    every DMRS symbol of every TB over the subcarriers of its block;
   time         every subcarrier over the DMRS symbols of the current TB and of the stored TBs, to all OFDM symbols of
-               the current slot. This step needs the correlation of the channel over several slots (statistics.py).
+               the current slot. This step needs the correlation of the channel over several slots
+               (slot_correlation.py).
 
 Between two steps, the LMMSE estimate h_hat with error variance e and prior variance r is scaled by r/(r-e), which
 makes it the channel plus an error of variance r e/(r-e) that the next step treats as noise. With `history=False`,

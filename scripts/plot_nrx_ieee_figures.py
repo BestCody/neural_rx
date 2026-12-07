@@ -67,7 +67,6 @@ def modulations_summary():
     fig.subplots_adjust(wspace=.08)
     OUT.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT/"modulations_summary.pdf", bbox_inches="tight", pad_inches=.01)
-    fig.savefig(OUT/"modulations_summary.png", bbox_inches="tight", pad_inches=.01, dpi=220)
     return table
 
 

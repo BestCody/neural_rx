@@ -2,23 +2,10 @@
 build/
 *.egg-info/
 __pycache__
-.ipynb_checkpoints
-.pytest_cache
 .DS_Store
-.buildinfo
-.Trash-1000
-.logs
-dev
-_build
 logs/
+/.mps/
 
-/results/historical/
-/runs/
-/artifacts/
-/checkpoints/
-/data/
-/saved_models/
-/wandb/
 # Checkpoints stay out of git.
 /models/*
 !/models/pretrained/
@@ -32,14 +19,12 @@ logs/
 !/datasets/rt_munich/confirmation/
 !/datasets/rt_munich/export.log
 
-# Experiments: keep small records (configs, results JSON, logs, run scripts, source
-# snapshots); drop caches, arrays, weight copies, and oversized logs.
+# Experiments: keep small records (configs, results JSON, run scripts); drop caches,
+# arrays, weight copies, and logs.
 /experiments/**/episodes
 /experiments/**/reference_cache*/
 /experiments/**/*.npz
 !/experiments/**/results/**/*.npz
 /experiments/**/*.h5
-/experiments/**/source/models/
-/experiments/**/source_state.patch
 /experiments/**/logs_modal/
 *.lock

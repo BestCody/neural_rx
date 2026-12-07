@@ -1,12 +1,11 @@
 """Test sequences that relax two assumptions of the 16-QAM evaluation, both with closed-loop power control
-(experiments/20261112_early_retransmission/power_control.py), on the seeds of the power-control test sequences.
+(experiments/20261112_power_control/power_control.py), on the seeds of the power-control test sequences.
 
 TDD uplink slots (TDDBank). The evaluation's sequences use back-to-back uplink slots. In TDD, a UE's uplink slots
-are spread over the frame: in DDDSU (period 5 slots, 2.5 ms at 30 kHz) one slot in five is an uplink slot, in
-DDDDDDDSUU (period 10 slots, 5 ms) two adjacent slots in ten. The channel of every pool UE is sampled over the whole
-TDD timeline, as in the evaluation one OFDM symbol after the other, and only the OFDM symbols of the uplink slots are
-kept, so the channel ages by the true time between two uplink slots. The slot numbers that select the DMRS are the true
-slot numbers. TB t of a sequence is the t-th uplink slot.
+are spread over the frame: in DDDSU (period 5 slots, 2.5 ms at 30 kHz) one slot in five is an uplink slot. The channel
+of every pool UE is sampled over the whole TDD timeline, as in the evaluation one OFDM symbol after the other, and only
+the OFDM symbols of the uplink slots are kept, so the channel ages by the true time between two uplink slots. The slot
+numbers that select the DMRS are the true slot numbers. TB t of a sequence is the t-th uplink slot.
 
 Carrier frequency offset (FrequencyOffsetBank). Every pool UE transmits with a constant carrier frequency offset of
 +-0.1 ppm of the carrier, the largest frequency error that 3GPP TS 38.101-1 (6.4.1) allows a UE relative to the carrier
@@ -26,11 +25,11 @@ import numpy as np
 import tensorflow as tf
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT/"experiments/20261112_early_retransmission"))
+sys.path.insert(0, str(ROOT/"experiments/20261112_power_control"))
 from power_control import SETTINGS as SETTINGS_PC, ClosedLoopPowerControlGenerator, PowerControlBank  # noqa: E402,F401
 from sionna.channel import cir_to_ofdm_channel  # noqa: E402
 
-PATTERNS = {"dddsu": (5, (4,)), "dddddddsuu": (10, (8, 9))}     # period in slots, uplink slots within the period
+PATTERNS = {"dddsu": (5, (4,))}     # period in slots, uplink slots within the period
 CFO_PPM = 0.1
 CFO_SEED = 78000000
 
@@ -82,7 +81,7 @@ class FrequencyOffsetGenerator(ClosedLoopPowerControlGenerator):
         h = super().sample_pool_channel(batch_size, seq_len, channel_regime)
         batch, slots, pool, symbols = int(batch_size), int(seq_len), int(h.shape[4]), int(h.shape[6])
         sign = np.random.default_rng(self.cfo_seed).choice([-1., 1.], size=(batch, pool))
-        offset = sign*getattr(self, "cfo_ppm", CFO_PPM)*1e-6*float(self.p.carrier_frequency)  # Hz, [batch, pool UE]
+        offset = sign*CFO_PPM*1e-6*float(self.p.carrier_frequency)  # Hz, [batch, pool UE]
         time = (np.arange(slots)[:, None]*symbols+np.arange(symbols)[None, :])*float(self.rg.ofdm_symbol_duration)
         phase = 2*np.pi*offset[:, None, :, None]*time[None, :, None, :]                    # [batch, slot, UE, symbol]
         self.last_cfo_hz = offset

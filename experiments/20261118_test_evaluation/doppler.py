@@ -24,7 +24,7 @@ def main(condition="natural_umi"):
     from neural_rx.benchmark.plan import decreasing_isotonic, snr_at_target
     edges = np.arange(-6., 14.)
     centers = edges[:-1]+.5
-    names = sorted(p.name for p in (STORED/"sweep"/condition/"candidate_persistent").glob("episode_*.npz"))
+    names = sorted(p.name for p in (STORED/"sweep"/condition/"frozen_cold_k8").glob("episode_*.npz"))
     done = [n for n in names if all((base/s/condition/r/n).is_file() for r, base in RECEIVERS.items()
                                     for s in ("sweep", "sweep_high"))]
     table = {}
@@ -36,7 +36,7 @@ def main(condition="natural_umi"):
                 for name in done:
                     if group != "all" and int(name.split("_")[1][:5]) % 3 != GROUPS.index(group):
                         continue
-                    with np.load(STORED/directory/condition/"candidate_persistent"/name) as reference, \
+                    with np.load(STORED/directory/condition/"frozen_cold_k8"/name) as reference, \
                             np.load(base/directory/condition/receiver/name) as data:
                         if not np.array_equal(reference["fingerprint"], data["fingerprint"]):
                             raise ValueError(f"{receiver}/{name}: decoded on a different sequence")

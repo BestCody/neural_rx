@@ -8,7 +8,7 @@ import numpy as np
 
 from neural_rx.benchmark.candidate import artifact_record, pretrained_checkpoint, validate_manifest
 from neural_rx.benchmark.frozen import make_manifest, protocol_and_plan
-from neural_rx.benchmark.runtime import evaluate_method_set, _measure_latency
+from neural_rx.benchmark.runtime import evaluate_method_set
 from neural_rx.benchmark.scoring import crc_diagnostics
 from neural_rx.benchmark.frozen import rates
 from neural_rx.benchmark.generalization_protocol import seal_payload
@@ -31,7 +31,7 @@ class PretrainedBenchmarkTest(unittest.TestCase):
         manifest["role"] = "frozen_cold_k8"
         self.assertEqual(_checkpoint_path(manifest, 6, artifacts), artifacts["weights"].resolve())
 
-    def test_accuracy_batch_size_controls_development_but_not_latency(self):
+    def test_accuracy_batch_size_controls_every_phase_but_smoke(self):
         protocol = load_benchmark_protocol(Path(__file__).resolve().parents[1] / "config/temporal_benchmark_v1.json")
         protocol["execution"]["accuracy_episode_batch_size"] = 7
         protocol = seal_payload(protocol, field="protocol_sha256")
@@ -39,8 +39,7 @@ class PretrainedBenchmarkTest(unittest.TestCase):
         anchors = {name: {"anchor_snr_db": 3.} for name in protocol["conditions"]}
         with mock.patch("neural_rx.benchmark.frozen.load_benchmark_protocol",
                         side_effect=lambda _: copy.deepcopy(protocol)):
-            for phase, expected in (("development", 7), ("confirmation", 7), ("calibration", 7),
-                                    ("smoke", 1), ("latency", 1)):
+            for phase, expected in (("development", 7), ("confirmation", 7), ("calibration", 7), ("smoke", 1)):
                 actual, _ = protocol_and_plan(phase, 132, episodes=1, anchors=anchors)
                 self.assertEqual(actual["execution"]["accuracy_episode_batch_size"], expected)
 
@@ -124,16 +123,6 @@ class PretrainedBenchmarkTest(unittest.TestCase):
             self.assertEqual(counts['undetected_payload_errors'],errors[...,0].size)
             self.assertEqual(counts['crc_failures_with_correct_payload'],errors[...,1].size)
             self.assertEqual(rates(arrays,[method],1)[method],[[.5]])
-        protocol = copy.deepcopy(self.protocol)
-        protocol['execution']['latency'].update(warmup_samples=1,sample_count=3)
-        episode = provider.generate(self.plan['jobs'][0],0)
-        with mock.patch('neural_rx.benchmark.runtime._latency_inputs',return_value=([episode],0)):
-            timings = _measure_latency(protocol,self.plan,provider,adapters,methods)
-        for method in methods:
-            self.assertEqual(timings[f'latency_ms_{method}'].shape,(3,))
-            self.assertEqual(crc_diagnostics(timings[f'latency_errors_{method}'],
-                timings[f'latency_crc_disagreement_{method}']),
-                dict(undetected_payload_errors=3,crc_failures_with_correct_payload=3))
 
     def test_all_references_bind_the_same_shipped_weights(self):
         expected = artifact_record(pretrained_checkpoint())

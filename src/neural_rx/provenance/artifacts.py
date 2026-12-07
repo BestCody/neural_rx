@@ -7,6 +7,21 @@ from pathlib import Path
 import tempfile
 
 
+# The receiver settings (architecture and memory policy) that a checkpoint stores next to its weights. Checkpoints
+# written before 2026-12-01 store them as cnn_autoencoder_finalist.json, a name left over from an earlier design; they
+# are read under that name, as their manifests and recorded results refer to it.
+RECEIVER_SETTINGS = "receiver_settings.json"
+LEGACY_RECEIVER_SETTINGS = "cnn_autoencoder_finalist.json"
+
+
+def receiver_settings_name(names):
+    """The receiver settings file among a checkpoint's file names, or None if it has none."""
+    found = [name for name in (RECEIVER_SETTINGS, LEGACY_RECEIVER_SETTINGS) if name in names]
+    if len(found) > 1:
+        raise ValueError("Checkpoint holds two receiver settings files")
+    return found[0] if found else None
+
+
 def canonical_json(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 

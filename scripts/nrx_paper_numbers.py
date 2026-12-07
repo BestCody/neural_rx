@@ -4,12 +4,12 @@
     python scripts/nrx_paper_numbers.py --check paper_ieee/main.tex   # also lists decimal numbers in the text that
                                                                       # do not round from a collected value
 
-Sources: experiments/20261118_test_evaluation (proposed NRX with and without its memory, the Large NRX retrained with
-2, 3, and 8 iterations),
-experiments/20261104_tbler_sweep and 20261112_early_retransmission (released Large NRX and classical receivers on
-the same sequences, without and with power control), experiments/20261114_tensorrt_latency,
-experiments/20261118_further_datasets, and the training runs
-experiments/20261117_neural_rx_training and experiments/20261118_no_teacher_training.
+Sources: experiments/20261118_test_evaluation (the required SNR of the proposed NRX with and without its memory and
+of the Large NRX retrained with 2, 3, and 8 iterations, next to the released Large NRX and the classical receivers of
+experiments/20261104_tbler_sweep and 20261112_power_control on the same sequences, without and with power control; the
+Doppler groups, the ablation, the classical comparisons, and the phase jumps), experiments/20261114_tensorrt_latency,
+experiments/20261118_further_datasets, config/memory_receiver.json, and the training runs
+experiments/20261117_neural_rx_training, 20261118_no_teacher_training, and 20261128_large_nrx_training.
 """
 import argparse
 import json
@@ -19,7 +19,6 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-SWEEP = ROOT/"experiments/20261104_tbler_sweep/results"
 TRAINED = ROOT/"experiments/20261118_test_evaluation/results"
 TENSORRT = ROOT/"experiments/20261114_tensorrt_latency/results"
 FURTHER = ROOT/"experiments/20261118_further_datasets/results"

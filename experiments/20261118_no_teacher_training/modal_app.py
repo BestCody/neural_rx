@@ -6,7 +6,7 @@
 
 The container holds a copy of src/, config/, the released weights, stage 1's checkpoint and this folder, at the same
 places as in the repository. The development sequences come from the volume nrx-dev-episodes (uploaded once with
-`modal volume put nrx-dev-episodes experiments/20261113_retrained_k2_baseline/episodes/development /development`) and
+`modal volume put nrx-dev-episodes experiments/20261113_development_set/development /development`) and
 are copied to the container's disk while the training starts, because the benchmark locks its files. The model directory, the development results
 and the logs are copied to the volume nrx-run (under <name>/) every two minutes, and copied back when the function
 starts again after an interruption, so the training resumes from its latest checkpoint.
@@ -37,7 +37,7 @@ HERE = Path(__file__).resolve().parent
 RUN = "20261118_no_teacher_training"
 MODEL = "pilot_memory_no_teacher_20261118"
 STAGE1 = "models/neural_rx_k2_20261117/checkpoint_011000"
-CACHE = "experiments/20261113_retrained_k2_baseline/episodes/development"
+CACHE = "experiments/20261113_development_set/development"
 REMOTE = Path("/root/neural_rx")
 SYNC_SECONDS = 120
 # The split of the work in the container: the learner alone on GPU 0 (no second gradient process), data generation

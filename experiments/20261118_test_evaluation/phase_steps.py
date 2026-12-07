@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PC = HERE.parent/"20261112_early_retransmission"
+PC = HERE.parent/"20261112_power_control"
 
 
 def main():

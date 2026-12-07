@@ -17,11 +17,10 @@ from neural_rx.paths import ROOT
 
 
 def parser():
-    p = argparse.ArgumentParser(description="Train K2 and channel memory; "
-                                            "run_memory_training.py adds periodic development evaluation")
+    p = argparse.ArgumentParser(description="Train the proposed receiver or the retrained NRX without memory; "
+                                            "the experiments' run.py and train.py add the development checks")
     p.add_argument("--recipe", type=Path, default=ROOT/"config/memory_training.json")
     p.add_argument("--gpu", type=int, default=0)
-    p.add_argument("--seed", type=int)
     p.add_argument("--steps", type=int, required=True,
                    help="Total updates, including restored updates; no training-length ceiling")
     p.add_argument("--output-dir", type=Path, required=True,
@@ -58,7 +57,7 @@ def run_training(args, *, evaluation_points=(), evaluate=None, evaluation_delay=
             raise FileExistsError("Use --resume for an existing training run")
         if latest is not None and args.resume.resolve() != output/latest["checkpoint"]:
             raise ValueError(f"Resume the latest published checkpoint: {output/latest['checkpoint']}")
-        trainer = MemoryTrainer(recipe, args.seed, args.detector_batch_tbs, args.descriptor_chunk_tbs)
+        trainer = MemoryTrainer(recipe, None, args.detector_batch_tbs, args.descriptor_chunk_tbs)
         trainer.episodes.render_batch_tbs = args.render_batch_tbs
         if args.resume is not None:
             trainer.restore(args.resume)

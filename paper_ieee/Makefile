@@ -1,4 +1,4 @@
-# IEEE version: IEEEtran conference template (IEEEtran.cls 1.8b and IEEEtran.bst from CTAN; bare_conf.tex is the template).
+# IEEEtran conference template (IEEEtran.cls 1.8b and IEEEtran.bst from CTAN).
 LATEXMK ?= latexmk
 
 .PHONY: pdf figures clean

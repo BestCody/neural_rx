@@ -11,7 +11,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 REFERENCE = ROOT/"experiments/20261118_test_evaluation/results/power_control"
 CONDITIONS = ("natural_umi", "controlled_topology_change", "schedule_gap_reentry")
-OURS = ("pilot_memory", "pilot_memory_uplink")
 
 
 def required(rows, condition, receiver):
@@ -28,7 +27,7 @@ def main():
     from neural_rx.benchmark.tbler_sweep import summarize
     reference = summarize(REFERENCE)
     report = {"reference": "power_control sequences of experiments/20261118_test_evaluation"}
-    for test_dir in sorted(p for p in (HERE/"results").iterdir() if p.is_dir() and p.name != "harq"):
+    for test_dir in sorted(p for p in (HERE/"results").iterdir() if p.is_dir()):
         rows = summarize(test_dir)
         report[test_dir.name] = {}
         for condition in CONDITIONS:
@@ -38,10 +37,8 @@ def main():
                                           for r in ("pilot_memory", "pilot_memory_emptied", "neural_rx_k2_trained")},
                      "incomplete": [r for r in receivers if rows[condition][r]["episodes"] != 32]}
             snr, ref = entry["required_snr_db"], entry["reference_snr_db"]
-            for ours in OURS:
-                if ours in snr:
-                    entry[f"{ours}_memory_gain_db"] = gap(snr.get("pilot_memory_emptied"), snr[ours])
-                    entry[f"{ours}_lead_over_retrained_db"] = gap(snr.get("neural_rx_k2_trained"), snr[ours])
+            entry["pilot_memory_memory_gain_db"] = gap(snr.get("pilot_memory_emptied"), snr.get("pilot_memory"))
+            entry["pilot_memory_lead_over_retrained_db"] = gap(snr.get("neural_rx_k2_trained"), snr.get("pilot_memory"))
             entry["reference_memory_gain_db"] = gap(ref["pilot_memory_emptied"], ref["pilot_memory"])
             entry["reference_lead_over_retrained_db"] = gap(ref["neural_rx_k2_trained"], ref["pilot_memory"])
             report[test_dir.name][condition] = entry

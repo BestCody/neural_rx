@@ -88,28 +88,27 @@ class TrainingRoutingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "one sequence"):
             execution.prepare([packet(2)])
 
-    def test_plan_matches_chronological_reference_with_gaps_reordering_and_real_times(self):
+    def test_plan_matches_chronological_reference_with_gaps_and_reordering(self):
         rng = np.random.RandomState(133)
         ids = np.array([[rng.permutation(4)[:2] for _ in range(20)] for _ in range(3)], np.int32)
         active = rng.randint(2, size=ids.shape).astype(np.float32)
-        times = np.cumsum(rng.randint(1, 4, size=(3, 20)), axis=1)
         written = tf.reshape(tf.range(3*20*2*3*9, dtype=tf.float32), [3, 20, 2, 3, 9])
         bank = tf.reshape(written, [-1, 3, 9])
-        for expiry in (None, 8):
-            plan = routing_plan(ids, active, 4, expiry, 7, times)
+        for expiry in (3, 8):
+            plan = routing_plan(ids, active, 4, expiry, 7)
             for lane in range(3):
                 manager = ReferenceMemoryManager(MemoryPolicy(4, 7, expiry), 3, 9)
                 state = manager.zero_state(1)
                 for t in range(20):
-                    expected = manager.gather(state, ids[lane:lane+1, t], times[lane, t], active[lane:lane+1, t])
+                    expected = manager.gather(state, ids[lane:lane+1, t], t, active[lane:lane+1, t])
                     valid = tf.constant(plan["valid"][lane:lane+1, t])
                     observed = tf.gather(bank, plan["indices"][lane:lane+1, t])
                     actual = PilotHistory(tf.where(valid[..., None, None], observed, 0.),
                         plan["age"][lane:lane+1, t], plan["ports"][lane:lane+1, t], valid)
                     for a, b in zip(actual, expected, strict=True):
                         np.testing.assert_array_equal(a, b)
-                    state = manager.scatter(state, ids[lane:lane+1, t], written[lane:lane+1, t], active[lane:lane+1, t],
-                                            times[lane, t])
+                    state = manager.scatter(state, ids[lane:lane+1, t], written[lane:lane+1, t],
+                                            active[lane:lane+1, t], t)
                     for user in range(2):
                         used = plan["indices"][lane, t, user][plan["valid"][lane, t, user]]
                         self.assertTrue(np.all(used//2 < lane*20+t))
@@ -120,8 +119,6 @@ class TrainingRoutingTests(unittest.TestCase):
                             ([[[0., 1.]]], [[[1, 1]]])]:
             with self.assertRaises(ValueError):
                 routing_plan(np.asarray(ids), np.asarray(active), 4, 8, 7)
-        with self.assertRaisesRegex(ValueError, "timestamps"):
-            routing_plan(np.array([[[0], [0]]]), np.ones([1, 2, 1]), 4, 8, 7, [[1, 1]])
 
 
 class FullHistoryTrainingTests(unittest.TestCase):

@@ -2,7 +2,7 @@
 # The Large NRX retrained with eight iterations on our training sequences: ./run.sh start | status | stop
 # Per configuration in CONFIGS (default: 16-QAM, QPSK, 64-QAM), in its own tmux session on both GPUs: train.py,
 # which ends by itself and is resumed from its last checkpoint if it stopped for another reason (up to 3 times),
-# then evaluate.sh <config> (the test sequences), if it exists.
+# then evaluate.sh <config> (the test sequences).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
@@ -16,7 +16,7 @@ mps_running() {
 finished() { [ -f "$HERE/results/${1%.cfg}/finished.json" ]; }
 case "${1:-status}" in
   start)
-    for other in neural_rx_training pilot_memory_training no_teacher_training modulations large_nrx; do
+    for other in neural_rx_training no_teacher_training modulations large_nrx; do
       tmux has-session -t "=$other" 2>/dev/null && { echo "$other is running and uses both GPUs"; exit 1; }
     done
     mkdir -p "$HERE/logs"
@@ -40,12 +40,8 @@ case "${1:-status}" in
         (cd "$ROOT" && setsid --wait "$PY" -u "$HERE/train.py" --config "$c" >> "$HERE/logs/$label/train.log" 2>&1) || true
       done
       finished "$c" || { echo "$(date -u +%FT%TZ) training of $c did not finish"; continue; }
-      if [ -x "$HERE/evaluate.sh" ]; then
-        echo "$(date -u +%FT%TZ) evaluating $c"
-        "$HERE/evaluate.sh" "$c" >> "$HERE/logs/$label/evaluate.log" 2>&1 || echo "evaluation of $c did not finish"
-      else
-        echo "no evaluate.sh yet; evaluate $c later"
-      fi
+      echo "$(date -u +%FT%TZ) evaluating $c"
+      "$HERE/evaluate.sh" "$c" >> "$HERE/logs/$label/evaluate.log" 2>&1 || echo "evaluation of $c did not finish"
     done
     mps_running && echo quit | nvidia-cuda-mps-control || true
     echo "$(date -u +%FT%TZ) done" ;;

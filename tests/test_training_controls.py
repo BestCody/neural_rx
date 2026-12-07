@@ -11,6 +11,7 @@ from unittest import mock
 from neural_rx.receiver.training_options import requested_updates
 from neural_rx.cli.train import main as train_main
 from neural_rx.receiver.checkpoints import recover_history
+from neural_rx.provenance.artifacts import RECEIVER_SETTINGS
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,7 +26,7 @@ def write_json(path, value):
 def publish_checkpoint(directory, step):
     checkpoint = Path(directory)/f"checkpoint_{step:06d}"
     checkpoint.mkdir(parents=True)
-    for name in ("receiver.weights.h5", "cnn_autoencoder_finalist.json", "state.index", "state.data-00000-of-00001"):
+    for name in ("receiver.weights.h5", RECEIVER_SETTINGS, "state.index", "state.data-00000-of-00001"):
         (checkpoint/name).write_bytes(str(step).encode())
     write_json(checkpoint/"state.json", dict(update=step))
     files = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in checkpoint.iterdir()}

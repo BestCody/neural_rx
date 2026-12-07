@@ -1,142 +1,86 @@
-Offline Sionna RT evaluation: Munich
+Ray-traced Munich channels (further dataset)
 
-The channel source uses Sionna RT 2.0.1 in a separate environment. The existing
-TensorFlow/Sionna 0.18 receiver environment consumes NumPy path archives; it
-does not import the ray tracer. Receiver weights, training, LDPC, and latency
-measurement boundaries are unchanged.
+The ray tracer runs only to export channel banks, in a separate Sionna RT 2.0.1
+environment (requirements-rt.txt; README, Setup). The neural_rx environment
+(TensorFlow 2.15, Sionna 0.18) reads the exported NumPy archives and never
+imports the ray tracer.
 
-Scene reference
-  Design of a Standard-Compliant Real-Time Neural Receiver for 5G NR, Section V
-  https://arxiv.org/abs/2409.02912
-  https://github.com/NVlabs/neural_rx/blob/b22b9ceccb7a7eb953314ae9ada5e847f6028324/notebooks/site_specific_neural_receivers.ipynb
-  Configuration: config/rt_munich.json
+Files
+  config/rt_munich.json               scene, arrays, routes, solver, sampling
+  src/neural_rx/rt/export.py          ray tracing and bank export (RT environment)
+  src/neural_rx/rt/motion.py          UE motion along the routes
+  src/neural_rx/rt/bank.py            bank loading and checksum verification
+  src/neural_rx/rt/data.py            channel evolution inside the benchmark
+  datasets/rt_munich/calibration      seed 20261015, 8 episodes
+  datasets/rt_munich/confirmation     seed 20261014, 32 episodes
 
-  The base station is at [-210, 50, 106] metres on the Frauenkirche. Both UE
-  routes use the released notebook's waypoint coordinates, with speeds of
-  3.5 and 3.0 m/s. Both ends use isotropic antenna patterns at 2.14 GHz.
-  The base station has two vertically arranged, dual-polarized elements
-  (four antenna ports), matching the notebook's num_rows=2, num_cols=1.
-  This is a detail where the notebook differs from the paper's horizontal-array
-  description. Each UE has two horizontally arranged antenna ports.
-  Element spacing is half a wavelength.
+Scene
+  Following the Munich setup of Wiesmayr et al., "Design of a Standard-Compliant
+  Real-Time Neural Receiver for 5G NR" (https://arxiv.org/abs/2409.02912) and
+  notebooks/site_specific_neural_receivers.ipynb of
+  https://github.com/NVlabs/neural_rx at b22b9ceccb7a7eb953314ae9ada5e847f6028324.
+  Sionna RT 2.0.1 differs from the ray tracer used there, so the same settings
+  do not reproduce the published rays or TBLERs.
 
-  The solver uses six ray interactions, 10 million samples per source, direct
-  paths, specular reflection, and diffraction. Diffuse reflection and refraction
-  are disabled. As in the notebook, tracing starts at the base station and the
-  resulting channels are reversed to the uplink direction. The strongest 48
-  paths per antenna pair are retained; delays and Doppler use the same indices.
-  Shorter path lists are padded with zero coefficients.
+  Carrier 2.14 GHz, isotropic patterns, half-wavelength spacing. Base station
+  at [-210, 50, 106] m with a 2x1 cross-polarized array (four ports). Two UEs,
+  each with a 1x2 vertically polarized array (two ports), move along fixed
+  waypoint routes at 3.5 and 3.0 m/s. Solver: up to six interactions, 10^7
+  samples per source, synthetic array, LOS, specular reflection and
+  diffraction; no diffuse reflection or refraction. Tracing starts at the base
+  station and the channels are reversed to the uplink.
 
-Reused motion utility
-  https://github.com/zhouyou-gu/ocudu-gpu-channel
-  revision f95dabd0d13db3b24e9a4b04c919ad3620468f11
-  Motion from apps/sionna_bridge/run_bridge.py
-  License: licenses/ocudu-gpu-channel.txt
+Export (export.py)
+  Each UE's route is divided into 10,000 start times, equally spaced in time.
+  Only starts whose next max_duration_s (0.04 s) contains no route turn are
+  eligible. Per episode, each UE draws one eligible start independently, with
+  replacement. A draw in which any UE receives no path is rejected, logged and
+  redrawn, at most max_attempts_per_episode (100) times. Delays are normalized
+  so that each link's first arrival has zero delay. The 48 strongest paths per
+  antenna pair are kept; shorter lists are padded with zero coefficients.
+  Each episode is saved as episode_NNNNN.npz with the path coefficients (a),
+  delays (tau) and Doppler frequencies (doppler_hz). manifest.json records the
+  configuration, per-episode seeds, positions and file checksums, the scene
+  files, the package versions and the exporter's source checksums, and is
+  sealed by bank_sha256. Export never overwrites an existing bank.
 
-The live OCUDU bridge, ZMQ transport, sample filtering, and broker are not needed
-for this offline evaluation. The previous street-canyon setup and its
-experiments have been retired.
+Channel evolution (data.py)
+  Path coefficients evolve as a * exp(j 2 pi doppler_hz t), with t advancing by
+  the OFDM symbol duration (including the cyclic prefix) over the whole
+  episode; t does not restart at TB boundaries or when a UE is not scheduled.
+  The frequency response uses exp(-j 2 pi f tau). Path geometry is fixed within
+  an episode; an episode longer than max_duration_s is rejected. With
+  power_normalization = per_ue_episode, each UE's channel is scaled by one
+  factor computed over the full 0.04 s interval and the 132-PRB band. This
+  removes path loss but keeps fading, antenna correlation and phase.
+  Payload bits, DMRS, noise and the LS estimate are produced by the same
+  generator as for the statistical conditions; the receivers never see paths.
 
-Channel generation
-  Each UE independently samples an index from 10,000 positions spaced uniformly
-  by distance along its route. Only starts with a straight local-motion interval
-  long enough for the complete episode are eligible. Indices are sampled with
-  replacement, as independent episodes; they do not identify consecutive TBs.
-  Sionna traces all UE-to-base-station paths in the same scene.
-  A draw with no received path for any UE is rejected and another is sampled.
-  Rejections are logged and retries are bounded by max_attempts_per_episode.
-  Exported arrays contain initial baseband path coefficients, synchronized path
-  delays, and path Doppler frequencies. UE identity follows config.users order.
-  No payload bits, decoder outputs, or receiver memory enter the ray tracer.
+Benchmark
+  config/temporal_benchmark_v2.json (the benchmark default) adds the condition
+  ray_traced_munich to the statistical conditions of v1 and declares both
+  banks by path and bank_sha256. The benchmark checks the seal and every
+  episode file before use. Munich is a report condition: it is evaluated in
+  calibration and confirmation, but not in the development set or training.
+  Ray-traced episodes are cached in datasets/rt_munich/episodes.
+  Calibration anchors for v2: experiments/20261021_calibration_v2/anchors.json.
+  Further-dataset run (confirmation phase, proposed NRX
+  models/pilot_memory_no_teacher_20261118/checkpoint_006000):
+  experiments/20261118_further_datasets/run.sh.
 
-Channel evolution
-  Path coefficient at time t = initial coefficient * exp(j * 2*pi * Doppler * t).
-  This is Sionna RT's local Doppler evolution. t advances by the existing PHY
-  resource grid's OFDM-symbol duration, including its configured cyclic prefix.
-  It never restarts at TB boundaries or when a UE is absent from the schedule.
-  Frequency responses use exp(-j * 2*pi * subcarrier frequency * path delay).
-  Initial coefficients already contain carrier phase; it is not applied again.
-  normalize_delays=true follows the notebook's ideal synchronization: the first
-  arrival for each link has zero delay. This reference is established once per
-  episode, not recalculated at TB boundaries.
+Commands (from the repository root)
+  Export, with RT_PYTHON the Python of the Sionna RT environment:
+    PYTHONPATH=src RT_PYTHON -m neural_rx.rt.export --config config/rt_munich.json \
+        --split calibration --seed 20261015 --episodes 8 \
+        --output-dir datasets/rt_munich/calibration
+    PYTHONPATH=src RT_PYTHON -m neural_rx.rt.export --config config/rt_munich.json \
+        --split confirmation --seed 20261014 --episodes 32 \
+        --output-dir datasets/rt_munich/confirmation
+  Calibration, in the neural_rx environment (see nrx-benchmark --help):
+    nrx-benchmark --experiment-phase calibration --output-dir <dir> \
+        --episode-cache <dir> --reference-cache <dir>
 
-Scope
-  Paths, delays, and velocities stay fixed within the declared max_duration_s.
-  This approximates short-term movement; it does not model changing visibility,
-  turns, blockage, or newly appearing paths inside an episode. Route turns
-  inside the declared interval are rejected. Different episodes are independent.
-  The frequency-domain PHY retains its existing ideal synchronization and
-  no-intercarrier-interference assumptions. This is not a live radio test.
-  The paper randomly pairs individual trajectory samples. Our extension pairs
-  episode starts, then processes consecutive TBs using advancing Doppler phase.
-  New episodes trace their own positions; we do not re-trace geometry per TB.
-  Sionna RT 2.0.1 differs from the original TensorFlow-based ray tracer. Matching
-  scene settings does not promise identical rays or reproduce published TBLER.
-
-Power and noise
-  per_ue_episode uses one positive scale per UE, calculated over the complete
-  declared local-motion interval and the evaluation bandwidth. The same scale
-  applies to every TB. It removes path-loss differences while retaining fading,
-  antenna relationships, and phase. This represents ideal per-UE power control.
-  Set power_normalization to none to retain physical path loss; those Eb/N0
-  values then have a different received-power interpretation and need their own
-  calibration. Neither mode normalizes each TB independently.
-  The original notebook normalizes each independent OFDM grid. Keeping one scale
-  for our entire episode preserves the fading relationships across its TBs.
-
-Integration
-  The existing transmitter generates fresh payload bits and DMRS per TB, mixes
-  simultaneous UE signals, adds seeded noise, and computes the current LS
-  estimate. The shared episode cache saves exactly these receiver inputs.
-  Persistent, reset, and Cold receivers use identical cached episodes and the
-  existing active-block TBLER definition and scoring windows. Paths are never
-  supplied to the receivers.
-
-Default benchmark condition
-  config/temporal_benchmark_v2.json is the benchmark default. It declares
-  ray_traced_munich as a report condition beside the v1 statistical conditions.
-  It is evaluated in calibration and confirmation and reported per condition,
-  but it is excluded from core TBLER, the statistical decisions, development
-  (checkpoint selection), and training. The statistical conditions keep their
-  v1 settings and seeds. config/temporal_benchmark_v1.json is unchanged and
-  remains the training protocol.
-
-Channel banks
-  datasets/rt_munich/calibration    seed 20261015, 8 episodes
-  datasets/rt_munich/confirmation   seed 20261014, 32 episodes
-  v2 declares both by path and bank_sha256; the benchmark verifies every path
-  file against its manifest before use. Ray-traced episodes are cached in
-  datasets/rt_munich/episodes, separate from the statistical episode cache.
-
-Commands (run from the repository root)
-  PYTHONPATH=src RT_PYTHON -m neural_rx.rt.export --config config/rt_munich.json
-      --split calibration --seed 20261015 --episodes 8
-      --output-dir datasets/rt_munich/calibration
-  PYTHONPATH=src RT_PYTHON -m neural_rx.rt.export --config config/rt_munich.json
-      --split confirmation --seed 20261014 --episodes 32
-      --output-dir datasets/rt_munich/confirmation
-  nrx-benchmark --experiment-phase calibration
-      --experiment-checkpoint models/learned_blend_joint_20261019/checkpoint_005000
-      --output-dir experiments/DATE_NAME/results/calibration
-  nrx-benchmark --experiment-phase confirmation
-      --experiment-checkpoint models/learned_blend_joint_20261019/checkpoint_005000
-      --experiment-anchors experiments/DATE_NAME/results/calibration/anchors.json
-      --output-dir experiments/DATE_NAME/results/confirmation
-
-RT_PYTHON is the Python of the Sionna RT environment (see README, Setup); the
-exporter needs only src/ on its path, not an install. nrx-benchmark is installed
-in the neural_rx environment.
-Export never overwrites a channel bank. Re-exporting changes bank_sha256, so
-update the declaration in v2 and seal a new protocol.
-
-Calibration and confirmation banks must use different seeds and matching
-scene/radio settings; the benchmark rejects anchors calibrated on the same seed.
-The v2 calibration phase produces anchors for every condition, including Munich.
-Anchors calibrated under v1 have no Munich anchor and cannot drive a v2 run.
-Different seeds provide independent draws on the same routes; they do not create
-spatially disjoint routes. No Munich channels are used by the current trainer.
-An integration smoke result is not sufficient evidence of accuracy superiority.
-
-UE count is defined by the users list, not fixed by the exporter. Antenna arrays
-are configurable. The current trained receiver/configuration still supports two
-simultaneous UEs; expanding the channel bank does not validate a larger detector.
+The stored banks were exported by an earlier revision of export.py (recorded in
+their manifests as export_rt_channels.py); motion.py is byte-identical to the
+recorded rt_motion.py. A new export yields a new bank_sha256, which then has to
+be declared in a new, resealed protocol.

@@ -6,69 +6,48 @@
     "pilot_memory": 9.868092571108232,
     "pilot_memory_emptied": 10.963807886341547,
     "neural_rx_k2_trained": 10.781569075640435,
-    "frozen_cold_k2": 11.078657569252785,
-    "frozen_cold_k3": 10.64299163578509,
     "frozen_cold_k8": 9.827493956903803,
-    "baseline_lslin_lmmse": 11.24623697853023,
-    "baseline_lmmse_kbest": 9.763128712167537,
-    "baseline_perf_csi_kbest": 8.94957739632216,
     "neural_rx_k8_trained": 9.703389926372953,
     "neural_rx_k3_trained": 10.593816476207284
    },
    "incomplete": [],
    "memory_gain_db": 1.0957153152333152,
    "lead_over_retrained_db": 0.9134765045322037,
-   "lead_over_three_iterations_db": 0.774899064676859,
    "behind_eight_iterations_db": 0.040598614204428785,
    "lead_over_retrained_three_iterations_db": 0.725723905099052,
-   "behind_retrained_eight_iterations_db": 0.16470264473527862,
-   "retraining_gain_db": 0.2970884936123497
+   "behind_retrained_eight_iterations_db": 0.16470264473527862
   },
   "controlled_topology_change": {
    "required_snr_db": {
     "pilot_memory": 10.21573652267419,
     "pilot_memory_emptied": 11.136440328698901,
     "neural_rx_k2_trained": 11.061024377084173,
-    "frozen_cold_k2": 11.31087744275584,
-    "frozen_cold_k3": 10.991988981487019,
     "frozen_cold_k8": 10.052373401180438,
-    "baseline_lslin_lmmse": 11.271780361548831,
-    "baseline_lmmse_kbest": 9.559118114449541,
-    "baseline_perf_csi_kbest": 8.817625710383812,
     "neural_rx_k8_trained": 9.776204503924523,
     "neural_rx_k3_trained": 10.741569708313204
    },
    "incomplete": [],
    "memory_gain_db": 0.9207038060247115,
    "lead_over_retrained_db": 0.8452878544099836,
-   "lead_over_three_iterations_db": 0.776252458812829,
    "behind_eight_iterations_db": 0.16336312149375232,
    "lead_over_retrained_three_iterations_db": 0.5258331856390139,
-   "behind_retrained_eight_iterations_db": 0.4395320187496665,
-   "retraining_gain_db": 0.2498530656716671
+   "behind_retrained_eight_iterations_db": 0.4395320187496665
   },
   "schedule_gap_reentry": {
    "required_snr_db": {
     "pilot_memory": 11.795541654097434,
     "pilot_memory_emptied": 12.635800374004427,
     "neural_rx_k2_trained": 12.558307081270506,
-    "frozen_cold_k2": 13.139909779698076,
-    "frozen_cold_k3": 12.35496316383452,
     "frozen_cold_k8": 11.114235276698937,
-    "baseline_lslin_lmmse": 12.65900967184627,
-    "baseline_lmmse_kbest": 10.942568134740942,
-    "baseline_perf_csi_kbest": 9.278477129911844,
     "neural_rx_k8_trained": 10.705838875773356,
     "neural_rx_k3_trained": 12.102249401571136
    },
    "incomplete": [],
    "memory_gain_db": 0.8402587199069931,
    "lead_over_retrained_db": 0.7627654271730719,
-   "lead_over_three_iterations_db": 0.5594215097370867,
    "behind_eight_iterations_db": 0.6813063773984975,
    "lead_over_retrained_three_iterations_db": 0.3067077474737019,
-   "behind_retrained_eight_iterations_db": 1.089702778324078,
-   "retraining_gain_db": 0.5816026984275702
+   "behind_retrained_eight_iterations_db": 1.089702778324078
   }
  },
  "power_control": {
@@ -77,69 +56,48 @@
     "pilot_memory": 4.617429698973575,
     "pilot_memory_emptied": 5.585785727454724,
     "neural_rx_k2_trained": 5.3622479144622766,
-    "frozen_cold_k2": 5.588473251934914,
-    "frozen_cold_k3": 5.140441799182862,
     "frozen_cold_k8": 4.694279010016863,
-    "baseline_lslin_lmmse": 6.260070747302361,
-    "baseline_lmmse_kbest": 4.742220395168783,
-    "baseline_perf_csi_kbest": 4.3072235416147695,
     "neural_rx_k8_trained": 4.656870836797093,
     "neural_rx_k3_trained": 5.093965844163348
    },
    "incomplete": [],
    "memory_gain_db": 0.968356028481149,
    "lead_over_retrained_db": 0.744818215488702,
-   "lead_over_three_iterations_db": 0.5230121002092876,
    "behind_eight_iterations_db": -0.07684931104328818,
    "lead_over_retrained_three_iterations_db": 0.4765361451897734,
-   "behind_retrained_eight_iterations_db": -0.03944113782351799,
-   "retraining_gain_db": 0.22622533747263773
+   "behind_retrained_eight_iterations_db": -0.03944113782351799
   },
   "controlled_topology_change": {
    "required_snr_db": {
     "pilot_memory": 5.112102093673049,
     "pilot_memory_emptied": 6.017526615904542,
     "neural_rx_k2_trained": 5.836751316121746,
-    "frozen_cold_k2": 6.03677278116517,
-    "frozen_cold_k3": 5.568302184228417,
     "frozen_cold_k8": 5.0815763942508,
-    "baseline_lslin_lmmse": 6.725530312400812,
-    "baseline_lmmse_kbest": 5.113618267506825,
-    "baseline_perf_csi_kbest": 4.62784279614857,
     "neural_rx_k8_trained": 5.051953928840077,
     "neural_rx_k3_trained": 5.527001221946296
    },
    "incomplete": [],
    "memory_gain_db": 0.9054245222314927,
    "lead_over_retrained_db": 0.7246492224486971,
-   "lead_over_three_iterations_db": 0.4562000905553676,
    "behind_eight_iterations_db": 0.03052569942224892,
    "lead_over_retrained_three_iterations_db": 0.41489912827324726,
-   "behind_retrained_eight_iterations_db": 0.06014816483297203,
-   "retraining_gain_db": 0.20002146504342377
+   "behind_retrained_eight_iterations_db": 0.06014816483297203
   },
   "schedule_gap_reentry": {
    "required_snr_db": {
     "pilot_memory": 5.4709647720953605,
     "pilot_memory_emptied": 6.3286348793592735,
     "neural_rx_k2_trained": 6.087478161903773,
-    "frozen_cold_k2": 6.363384801608942,
-    "frozen_cold_k3": 5.835566675186257,
     "frozen_cold_k8": 5.3249106548217755,
-    "baseline_lslin_lmmse": 7.018908405807102,
-    "baseline_lmmse_kbest": 5.66435241441384,
-    "baseline_perf_csi_kbest": 4.5269942040474715,
     "neural_rx_k8_trained": 5.223019040042007,
     "neural_rx_k3_trained": 5.79861227689397
    },
    "incomplete": [],
    "memory_gain_db": 0.857670107263913,
    "lead_over_retrained_db": 0.6165133898084125,
-   "lead_over_three_iterations_db": 0.3646019030908967,
    "behind_eight_iterations_db": 0.14605411727358497,
    "lead_over_retrained_three_iterations_db": 0.3276475047986098,
-   "behind_retrained_eight_iterations_db": 0.24794573205335357,
-   "retraining_gain_db": 0.2759066397051688
+   "behind_retrained_eight_iterations_db": 0.24794573205335357
   }
  }
 }

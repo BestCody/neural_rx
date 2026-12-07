@@ -38,7 +38,6 @@ PANELS = {"natural_umi": "(a) UMi", "controlled_topology_change": "(b) Channel c
 def save(fig, stem, out=None):
     out = OUT if out is None else out
     fig.savefig(out/f"{stem}.pdf", bbox_inches="tight", pad_inches=.01)
-    fig.savefig(out/f"{stem}.png", bbox_inches="tight", pad_inches=.01, dpi=220)
     plt.close(fig)
 
 
@@ -100,7 +99,7 @@ def architecture():
 
 def tbler_curves(summary, size=(7, 2.4), out=None):
     """TBLER vs. SNR per condition around TBLER = 10%, without power control (top row) and with it (bottom row). Each
-    panel spans the receivers' required SNRs, and a dot marks each one (the crossing of 10% as in Table 1)."""
+    panel spans the receivers' required SNRs, and a dot marks each one (the crossing of 10% as in Table I)."""
     fig, grid = plt.subplots(2, 3, figsize=size, sharey=True)
     letters = iter("abcdef")
     for axes, setting, suffix in ((grid[0], "no_power_control", ""), (grid[1], "power_control", ", power control")):
@@ -151,7 +150,7 @@ def load_summary():
     and the classical receivers, plus the proposed NRX and the retrained Large NRXs, decoded on the same sequences."""
     from neural_rx.benchmark.tbler_sweep import summarize
     summary = {"no_power_control": json.loads((RESULTS/"summary.json").read_text()),
-               "power_control": summarize(ROOT/"experiments/20261112_early_retransmission/results/receivers_pc")}
+               "power_control": summarize(ROOT/"experiments/20261112_power_control/results/receivers_pc")}
     trained = json.loads((TRAINED/"summary.json").read_text())
     for setting, rows in trained.items():
         for condition, row in rows.items():

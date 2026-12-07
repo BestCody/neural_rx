@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# TBLER-vs-SNR sweep of the proposed receiver, the Cold NRX, and classical baselines.
+# TBLER-vs-SNR sweep of the released Large NRX (N_it = 2, 3, 8) and the classical baselines; the proposed NRX and the
+# retrained Large NRXs are decoded on the same episodes by experiments/20261118_test_evaluation.
 # Episodes are generated in memory; results are per (condition, method, episode) and resumable.
 #   ./run.sh <condition> <gpu>        decode SNR offsets -6..+3 dB around the operating point
 #   ./run.sh high <condition> <gpu>   decode +3..+8 dB on the same channels; +3 dB must agree
 #   ./run.sh summarize                write results/summary.json
-# redecode_single_ue.py then corrected the K-Best baselines on TBs with one scheduled UE.
 set -euo pipefail
 cd "$(dirname "$0")"
 PY=${PY:-$HOME/miniforge3/envs/neural_rx/bin/python}
-METHODS="candidate_persistent candidate_reset frozen_cold_k8 frozen_cold_k3 frozen_cold_k2 \
-baseline_lslin_lmmse baseline_perf_csi_kbest baseline_lmmse_kbest"
+METHODS="frozen_cold_k8 frozen_cold_k3 frozen_cold_k2 baseline_lslin_lmmse baseline_perf_csi_kbest \
+baseline_lmmse_kbest"
 if [ "$1" = summarize ]; then
     exec "$PY" -m neural_rx.cli.sweep summarize --results-dir results/sweep results/sweep_high \
         --output results/summary.json

@@ -49,7 +49,7 @@ class Run:
         if config == "nrx_large.cfg":
             self.stage1 = ROOT/"experiments/20261117_neural_rx_training/inputs/training_recipe.json"
             self.anchors = ROOT/"experiments/20261117_neural_rx_training/inputs/anchors.json"
-            self.cache = ROOT/"experiments/20261113_retrained_k2_baseline/episodes/development"
+            self.cache = ROOT/"experiments/20261113_development_set/development"
         else:
             self.stage1 = MODULATIONS/"results"/self.label/"stage1/recipe.json"
             self.anchors = MODULATIONS/"results"/self.label/"calibration/anchors.json"

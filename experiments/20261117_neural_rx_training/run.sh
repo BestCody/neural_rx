@@ -18,7 +18,7 @@ mps_running() {
 MODELS=$ROOT/models/neural_rx_k2_20261117
 case "${1:-status}" in
   start)
-    tmux has-session -t pilot_memory_training 2>/dev/null && { echo "stage 2 is running and uses both GPUs; stop it first"; exit 1; }
+    tmux has-session -t no_teacher_training 2>/dev/null && { echo "stage 2 is running and uses both GPUs; stop it first"; exit 1; }
     mkdir -p "$HERE/logs" "$CUDA_MPS_PIPE_DIRECTORY" "$CUDA_MPS_LOG_DIRECTORY"
     if command -v nvidia-cuda-mps-control > /dev/null && ! mps_running; then
       for stale in control control_lock control_privileged nvidia-cuda-mps-control.pid; do   # left by a reboot

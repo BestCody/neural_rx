@@ -1,4 +1,5 @@
-"""Decode the TBLER test sequences with the two receivers trained in November 2026.
+"""Decode the TBLER test sequences with the proposed NRX, the retrained Large NRXs, and the ablation and classical
+comparisons.
 
 Receivers (results/<setting>/<condition>/<name>/episode_NNNNN.npz):
   pilot_memory           the proposed receiver (stage 2), with its memory: the checkpoint named by CHECKPOINT in
@@ -16,13 +17,15 @@ Receivers (results/<setting>/<condition>/<name>/episode_NNNNN.npz):
                          front of the classical K-Best detector instead of the two CGNN iterations (filter_kbest.py)
   wiener_kbest           comparison, not decoded by default: the same memory and detector with a classical LMMSE
                          estimator over the current and the stored TBs, from known statistics (wiener.py)
-  wiener_slot_kbest      the same estimator on the current TB only, as a check against the sweep's LMMSE + K-Best
+  wiener_slot_kbest      check, not decoded by default: the same estimator on the current TB only, against the
+                         sweep's LMMSE + K-Best (wiener_check.py)
 
 The episodes are those every other receiver decoded: the sweep without power control (grids "sweep" and
 "sweep_high" of experiments/20261104_tbler_sweep) and the power-controlled episodes of
-experiments/20261112_early_retransmission ("power_control"), and the same with a random phase jump at every power
-step ("power_control_phase", phase_jumps.py). Each episode is regenerated once on the SNR grid of the
-stored Large NRX (N_it=2) result, must have the same fingerprint, and is decoded by all three receivers.
+experiments/20261112_power_control ("power_control"), and the same with a random phase jump at every power
+step ("power_control_phase", experiments/20261112_power_control/phase_jumps.py). Each episode is regenerated once on
+the SNR grid of the stored released Large NRX (N_it=2) result, must have the same fingerprint (with phase jumps: the
+same schedule), and is decoded by every chosen receiver.
 
     evaluate.py --gpu 0 --setting sweep --condition natural_umi --first-episode 0 --last-episode 16
 
@@ -38,7 +41,7 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SWEEP = ROOT/"experiments/20261104_tbler_sweep/results"
-PC = ROOT/"experiments/20261112_early_retransmission"
+PC = ROOT/"experiments/20261112_power_control"
 NEURAL_RX = ROOT/"models/neural_rx_k2_20261117/checkpoint_011000"
 LARGE_NRX = ROOT/"experiments/20261128_large_nrx_training/results/nrx_large/finished.json"
 RECEIVERS = {"pilot_memory": "candidate_persistent", "pilot_memory_emptied": "candidate_reset",
