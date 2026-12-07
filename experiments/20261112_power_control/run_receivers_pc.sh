@@ -17,6 +17,7 @@ if [ "${1:-}" = status ]; then
     exit 0
 fi
 RUN="$PY run_receivers_pc.py --methods $METHODS"
+mkdir -p logs
 tmux new-session -d -s rx_gpu0 \
     "$RUN --gpu 0 --condition natural_umi > logs/rx_gpu0.log 2>&1 && \
      $RUN --gpu 0 --condition schedule_gap_reentry --first-episode 0 --last-episode 16 >> logs/rx_gpu0.log 2>&1"
